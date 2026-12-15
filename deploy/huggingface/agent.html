@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rang Bazaar · support inbox</title>
+  <link rel="stylesheet" href="static/agent.css">
+  <script src="bridge.js"></script>
+</head>
+<body>
+  <header>
+    <b>Support inbox</b>
+    <form id="login"><input id="token" type="password" placeholder="Agent token" autocomplete="off"><button>Open</button></form>
+  </header>
+  <main>
+    <aside>
+      <h2>Chats waiting</h2>
+      <ul id="tickets"></ul>
+      <h2>Returns to approve</h2>
+      <ul id="returns"></ul>
+    </aside>
+    <section id="chat">
+      <p class="empty">Pick a chat on the left.</p>
+    </section>
+  </main>
+  <script src="static/agent.js" defer></script>
+</body>
+</html>
