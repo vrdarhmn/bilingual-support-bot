@@ -1,0 +1,43 @@
+{"query": "How long does delivery take to Karachi?", "expected": ["shipping#delivery-times"]}
+{"query": "delivery to Multan kitne din mein hoti hai", "expected": ["shipping#delivery-times"]}
+{"query": "ملتان تک ڈلیوری میں کتنے دن لگتے ہیں", "expected": ["shipping#delivery-times"]}
+{"query": "Is delivery free?", "expected": ["shipping#delivery-charges"]}
+{"query": "delivery charges kitne hain", "expected": ["shipping#delivery-charges"]}
+{"query": "ڈلیوری چارجز کتنے ہیں", "expected": ["shipping#delivery-charges"]}
+{"query": "Do you ship to Dubai?", "expected": ["shipping#delivery-charges"]}
+{"query": "How do I track my parcel?", "expected": ["shipping#tracking-a-parcel"]}
+{"query": "my parcel is lost", "expected": ["shipping#late-or-missing-parcels"]}
+{"query": "mera parcel kho gaya", "expected": ["shipping#late-or-missing-parcels"]}
+{"query": "How many days do I have to return something?", "expected": ["returns#return-window"]}
+{"query": "return kitne din tak ho sakta hai", "expected": ["returns#return-window"]}
+{"query": "واپسی کتنے دن تک ہو سکتی ہے", "expected": ["returns#return-window"]}
+{"query": "Can I return a sale item?", "expected": ["returns#items-that-cannot-be-returned"]}
+{"query": "sale wali cheez wapas ho sakti hai?", "expected": ["returns#items-that-cannot-be-returned"]}
+{"query": "How do I send an item back?", "expected": ["returns#how-to-return-an-item"]}
+{"query": "When will I get my refund?", "expected": ["returns#refunds"]}
+{"query": "refund kitne din mein milega", "expected": ["returns#refunds"]}
+{"query": "ریفنڈ کب ملے گا", "expected": ["returns#refunds"]}
+{"query": "I received a damaged item", "expected": ["returns#damaged-or-wrong-items"]}
+{"query": "ghalat item mila hai", "expected": ["returns#damaged-or-wrong-items"]}
+{"query": "Can I exchange for a different size?", "expected": ["exchanges#size-exchanges"]}
+{"query": "size badalna hai", "expected": ["exchanges#size-exchanges"]}
+{"query": "What size is a 38 inch chest?", "expected": ["exchanges#size-guide"]}
+{"query": "سائز گائیڈ", "expected": ["exchanges#size-guide"]}
+{"query": "the size I want is out of stock", "expected": ["exchanges#out-of-stock-sizes"]}
+{"query": "Can I pay with Easypaisa?", "expected": ["payments#payment-methods"]}
+{"query": "Is there a limit on cash on delivery?", "expected": ["payments#cash-on-delivery"]}
+{"query": "COD ki limit kya hai", "expected": ["payments#cash-on-delivery"]}
+{"query": "money was taken but the order failed", "expected": ["payments#payment-problems"]}
+{"query": "Can I cancel my order?", "expected": ["orders#cancelling-an-order"]}
+{"query": "order cancel kaise karun", "expected": ["orders#cancelling-an-order"]}
+{"query": "آرڈر منسوخ کیسے کریں", "expected": ["orders#cancelling-an-order"]}
+{"query": "change my delivery address", "expected": ["orders#changing-the-delivery-address"]}
+{"query": "What does dispatched mean?", "expected": ["orders#order-status-meanings"]}
+{"query": "where do I find my order number", "expected": ["orders#order-numbers"]}
+{"query": "What are your support hours?", "expected": ["contact#support-hours"]}
+{"query": "aap ki timings kya hain", "expected": ["contact#support-hours"]}
+{"query": "Can I talk to a person?", "expected": ["contact#talking-to-a-person"]}
+{"query": "Do you have a shop in Lahore?", "expected": ["contact#stores"]}
+{"query": "How should I wash a lawn kurta?", "expected": ["care#lawn-and-cotton"]}
+{"query": "khaddar kaise dhoyein", "expected": ["care#khaddar-and-winter-fabrics"]}
+{"query": "can I iron embroidered chiffon", "expected": ["care#embroidered-and-chiffon-pieces"]}

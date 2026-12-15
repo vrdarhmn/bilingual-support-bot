@@ -1,0 +1,13 @@
+# The eval run fails (non-zero exit) when any suite scores below its threshold.
+
+[language]
+accuracy = 0.95            # 90 single messages
+followup_accuracy = 0.9    # short replies that should keep the chat's language
+
+[retrieval]
+hit_at_3 = 0.9             # the right policy section is in the top 3 results
+mrr = 0.75
+
+[conversations]
+pass_rate_demo = 1.0       # the offline rule-based model must pass every case
+pass_rate_live = 0.85      # Claude, judged by the same checks
