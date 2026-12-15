@@ -9,6 +9,10 @@ for human agents, tests, evals and CI.
 
 The shop, Rang Bazaar, is fictional, and so are its orders and customers.
 
+**Live demo:** https://vrda01-bilingual-support-bot.static.hf.space runs the bot's own Python
+code in your browser with Pyodide, in demo mode, so it needs no server or API key. Its
+build is in [deploy/huggingface](deploy/huggingface).
+
 ```
 customer:  mera parcel abhi tak nahi aaya, order RB-10427 phone 0727
 bot:       [Looking up your order] [Passing you to our team]
