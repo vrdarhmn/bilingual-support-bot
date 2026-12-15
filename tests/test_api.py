@@ -1,0 +1,136 @@
+import json
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from support_bot.api import create_app
+from support_bot.config import Settings
+from support_bot.demo_model import DemoBackend
+from support_bot.engine import Engine
+from support_bot.policies import PolicySearch
+from support_bot.shop import OrderBook
+from support_bot.store import Store
+from tests.conftest import TODAY
+
+TOKEN = "test-agent-token"
+
+
+@pytest.fixture
+def client(store: Store, orders: OrderBook, policies: PolicySearch) -> TestClient:
+    settings = Settings(backend="demo", agent_token=TOKEN, rate_limit_per_minute=30)
+    engine = Engine(settings, store, orders, policies, DemoBackend(), clock=lambda: TODAY)
+    return TestClient(create_app(settings, engine))
+
+
+def send(client: TestClient, conv: str, text: str) -> list[dict]:  # type: ignore[type-arg]
+    r = client.post(f"/api/conversations/{conv}/messages", json={"text": text})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/event-stream")
+    return [json.loads(line[5:]) for line in r.text.split("\n\n") if line.startswith("data:")]
+
+
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
+
+def test_pages_and_health(client: TestClient) -> None:
+    assert "widget.js" in client.get("/").text
+    assert "agent.js" in client.get("/agent").text
+    assert client.get("/healthz").json()["backend"] == "demo"
+    assert client.get("/static/widget.js").status_code == 200
+
+
+def test_widget_never_uses_innerhtml(client: TestClient) -> None:
+    unsafe = re.compile(r"\.(inner|outer)HTML\b|insertAdjacentHTML|document\.write|eval\(")
+    for path in ("/static/widget.js", "/static/agent.js"):
+        assert not unsafe.search(client.get(path).text), path
+
+
+def test_chat_flow_over_sse(client: TestClient) -> None:
+    conv = client.post("/api/conversations").json()
+    assert conv["messages"][0]["sender"] == "bot"
+    events = send(client, conv["id"], "RB-10422 0222")
+    assert any(e["type"] == "tool" for e in events)
+    reply = "".join(e["text"] for e in events if e["type"] == "text")
+    assert "Leopards" in reply
+    shown = client.get(f"/api/conversations/{conv['id']}/messages?after=1").json()
+    assert [m["sender"] for m in shown["messages"]] == ["customer", "bot"]
+
+
+def test_unknown_conversation(client: TestClient) -> None:
+    assert client.post("/api/conversations/nope/messages", json={"text": "hi"}).status_code == 404
+    assert client.get("/api/conversations/nope/messages").status_code == 404
+
+
+def test_agent_api_needs_token(client: TestClient) -> None:
+    assert client.get("/api/agent/tickets").status_code == 401
+    assert (
+        client.get("/api/agent/tickets", headers={"Authorization": "Bearer x"}).status_code == 401
+    )
+    assert client.get("/api/agent/tickets", headers=AUTH).status_code == 200
+
+
+def test_inbox_off_without_token(store: Store, orders: OrderBook, policies: PolicySearch) -> None:
+    settings = Settings(backend="demo", agent_token="")
+    engine = Engine(settings, store, orders, policies, DemoBackend())
+    c = TestClient(create_app(settings, engine))
+    assert c.get("/api/agent/tickets", headers=AUTH).status_code == 503
+
+
+def test_handoff_agent_reply_and_return_to_bot(client: TestClient) -> None:
+    conv = client.post("/api/conversations").json()["id"]
+    send(client, conv, "I want to talk to a person")
+    tickets = client.get("/api/agent/tickets", headers=AUTH).json()
+    assert tickets[0]["conv_id"] == conv and tickets[0]["reason"] == "customer_asked"
+    client.post(
+        f"/api/agent/conversations/{conv}/reply", json={"text": "Hi, I'm Sara"}, headers=AUTH
+    )
+    polled = client.get(f"/api/conversations/{conv}/messages").json()
+    assert polled["status"] == "with_agent"
+    assert polled["messages"][-1] == {
+        **polled["messages"][-1],
+        "sender": "agent",
+        "text": "Hi, I'm Sara",
+    }
+    send(client, conv, "thanks Sara")  # goes to the agent, not the bot
+    client.post(f"/api/agent/conversations/{conv}/return-to-bot", headers=AUTH)
+    events = send(client, conv, "delivery charges?")
+    assert any(e.get("name") == "search_policies" for e in events)
+    client.post(f"/api/agent/conversations/{conv}/close", headers=AUTH)
+    assert (
+        client.post(
+            f"/api/agent/conversations/{conv}/reply", json={"text": "x"}, headers=AUTH
+        ).status_code
+        == 409
+    )
+
+
+def test_agent_approves_a_return(client: TestClient) -> None:
+    conv = client.post("/api/conversations").json()["id"]
+    send(client, conv, "RB-10421 0121 I want to return the lawn kurta")
+    send(client, conv, "yes")
+    pending = client.get("/api/agent/returns?status=pending", headers=AUTH).json()
+    assert len(pending) == 1
+    rid = pending[0]["id"]
+    assert client.post(f"/api/agent/returns/{rid}/approve", headers=AUTH).json() == {
+        "status": "approved"
+    }
+    assert client.post(f"/api/agent/returns/{rid}/approve", headers=AUTH).status_code == 409
+    assert client.post(f"/api/agent/returns/{rid}/maybe", headers=AUTH).status_code == 404
+    shown = client.get(f"/api/conversations/{conv}/messages").json()["messages"]
+    assert "approved" in shown[-1]["text"]
+
+
+def test_rate_limit(store: Store, orders: OrderBook, policies: PolicySearch) -> None:
+    settings = Settings(backend="demo", rate_limit_per_minute=2)
+    engine = Engine(settings, store, orders, policies, DemoBackend())
+    c = TestClient(create_app(settings, engine))
+    assert c.post("/api/conversations").status_code == 200
+    assert c.post("/api/conversations").status_code == 200
+    assert c.post("/api/conversations").status_code == 429
+
+
+def test_message_size_is_bounded(client: TestClient) -> None:
+    conv = client.post("/api/conversations").json()["id"]
+    r = client.post(f"/api/conversations/{conv}/messages", json={"text": "x" * 5000})
+    assert r.status_code == 422
