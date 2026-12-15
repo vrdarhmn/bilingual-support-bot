@@ -1,0 +1,283 @@
+{
+ "_note": "Fictional orders for the demo shop. Names, phones and addresses are made up. Day fields count back from today, so the demo always has fresh, in-window and out-of-window orders.",
+ "orders": [
+  {
+   "id": "RB-10421",
+   "first_name": "Ayesha",
+   "city": "Karachi",
+   "phone": "0300-0000121",
+   "status": "delivered",
+   "payment_method": "cash on delivery",
+   "courier": "TCS",
+   "tracking": "TCS7701210",
+   "placed_days_ago": 6,
+   "dispatched_days_ago": 5,
+   "delivered_days_ago": 3,
+   "items": [
+    {
+     "sku": "KRT-LWN-014",
+     "name": "Lawn kurta, mint block print",
+     "size": "M",
+     "qty": 1,
+     "price": 2450,
+     "sale": false
+    },
+    {
+     "sku": "DPT-CHF-003",
+     "name": "Chiffon dupatta, rose",
+     "size": "One size",
+     "qty": 1,
+     "price": 1290,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10422",
+   "first_name": "Bilal",
+   "city": "Lahore",
+   "phone": "0301-0000222",
+   "status": "dispatched",
+   "payment_method": "card",
+   "courier": "Leopards",
+   "tracking": "LP55120098",
+   "placed_days_ago": 3,
+   "dispatched_days_ago": 2,
+   "items": [
+    {
+     "sku": "KRT-KHD-021",
+     "name": "Khaddar kurta, charcoal",
+     "size": "L",
+     "qty": 1,
+     "price": 3990,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10423",
+   "first_name": "Sana",
+   "city": "Islamabad",
+   "phone": "0302-0000323",
+   "status": "processing",
+   "payment_method": "JazzCash",
+   "placed_days_ago": 0,
+   "items": [
+    {
+     "sku": "KRT-EMB-007",
+     "name": "Embroidered kurta, ivory",
+     "size": "S",
+     "qty": 1,
+     "price": 5490,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10424",
+   "first_name": "Hamza",
+   "city": "Multan",
+   "phone": "0303-0000424",
+   "status": "delivered",
+   "payment_method": "cash on delivery",
+   "courier": "TCS",
+   "tracking": "TCS7701424",
+   "placed_days_ago": 20,
+   "dispatched_days_ago": 19,
+   "delivered_days_ago": 15,
+   "items": [
+    {
+     "sku": "KRT-LWN-030",
+     "name": "Lawn kurta, indigo stripe",
+     "size": "XL",
+     "qty": 2,
+     "price": 2290,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10425",
+   "first_name": "Mahnoor",
+   "city": "Faisalabad",
+   "phone": "0304-0000525",
+   "status": "delivered",
+   "payment_method": "Easypaisa",
+   "courier": "Leopards",
+   "tracking": "LP55120425",
+   "placed_days_ago": 7,
+   "dispatched_days_ago": 6,
+   "delivered_days_ago": 2,
+   "items": [
+    {
+     "sku": "KRT-SAL-102",
+     "name": "Cotton kurta, mustard (sale)",
+     "size": "M",
+     "qty": 1,
+     "price": 1490,
+     "sale": true
+    },
+    {
+     "sku": "TRS-CTN-004",
+     "name": "Cotton trousers, white",
+     "size": "M",
+     "qty": 1,
+     "price": 1590,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10426",
+   "first_name": "Usman",
+   "city": "Peshawar",
+   "phone": "0305-0000626",
+   "status": "cancelled",
+   "payment_method": "card",
+   "placed_days_ago": 9,
+   "items": [
+    {
+     "sku": "SHW-WOL-002",
+     "name": "Wool shawl, maroon",
+     "size": "One size",
+     "qty": 1,
+     "price": 4590,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10427",
+   "first_name": "Fatima",
+   "city": "Rawalpindi",
+   "phone": "0306-0000727",
+   "status": "dispatched",
+   "payment_method": "cash on delivery",
+   "courier": "TCS",
+   "tracking": "TCS7701427",
+   "placed_days_ago": 14,
+   "dispatched_days_ago": 13,
+   "items": [
+    {
+     "sku": "KRT-LWN-014",
+     "name": "Lawn kurta, mint block print",
+     "size": "S",
+     "qty": 1,
+     "price": 2450,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10428",
+   "first_name": "Zain",
+   "city": "Hyderabad",
+   "phone": "0307-0000828",
+   "status": "delivered",
+   "payment_method": "bank transfer",
+   "courier": "Leopards",
+   "tracking": "LP55120428",
+   "placed_days_ago": 5,
+   "dispatched_days_ago": 4,
+   "delivered_days_ago": 1,
+   "items": [
+    {
+     "sku": "KRT-KHD-021",
+     "name": "Khaddar kurta, charcoal",
+     "size": "M",
+     "qty": 1,
+     "price": 3990,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10429",
+   "first_name": "Hira",
+   "city": "Quetta",
+   "phone": "0308-0000929",
+   "status": "processing",
+   "payment_method": "cash on delivery",
+   "placed_days_ago": 1,
+   "items": [
+    {
+     "sku": "DPT-CHF-003",
+     "name": "Chiffon dupatta, rose",
+     "size": "One size",
+     "qty": 2,
+     "price": 1290,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10430",
+   "first_name": "Ali",
+   "city": "Sialkot",
+   "phone": "0309-0001030",
+   "status": "delivered",
+   "payment_method": "card",
+   "courier": "TCS",
+   "tracking": "TCS7701430",
+   "placed_days_ago": 10,
+   "dispatched_days_ago": 9,
+   "delivered_days_ago": 7,
+   "items": [
+    {
+     "sku": "KRT-EMB-007",
+     "name": "Embroidered kurta, ivory",
+     "size": "M",
+     "qty": 1,
+     "price": 5490,
+     "sale": false
+    }
+   ]
+  },
+  {
+   "id": "RB-10431",
+   "first_name": "Iqra",
+   "city": "Gujranwala",
+   "phone": "0310-0001131",
+   "status": "delivered",
+   "payment_method": "cash on delivery",
+   "courier": "Leopards",
+   "tracking": "LP55120431",
+   "placed_days_ago": 4,
+   "dispatched_days_ago": 3,
+   "delivered_days_ago": 0,
+   "items": [
+    {
+     "sku": "KRT-SAL-110",
+     "name": "Lawn kurta, coral (final sale)",
+     "size": "L",
+     "qty": 1,
+     "price": 990,
+     "sale": true,
+     "final_sale": true
+    }
+   ]
+  },
+  {
+   "id": "RB-10432",
+   "first_name": "Omar",
+   "city": "Karachi",
+   "phone": "0311-0001232",
+   "status": "dispatched",
+   "payment_method": "Easypaisa",
+   "courier": "TCS",
+   "tracking": "TCS7701432",
+   "placed_days_ago": 2,
+   "dispatched_days_ago": 1,
+   "items": [
+    {
+     "sku": "TRS-CTN-004",
+     "name": "Cotton trousers, white",
+     "size": "L",
+     "qty": 3,
+     "price": 1590,
+     "sale": false
+    }
+   ]
+  }
+ ]
+}
