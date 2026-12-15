@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+.venv/
+.env
+*.db
+*.db-journal
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+build/
+eval-report.md
+eval-results.json
