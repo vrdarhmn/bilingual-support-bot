@@ -35,6 +35,7 @@ part that understands people, and keeps every decision that matters in plain cod
 | Policy search in three languages | BM25 over the policy pages, with a glossary that maps Urdu and Roman Urdu words onto the English policy terms. |
 | Some things need a person | Cancellations, address changes, exchanges, late parcels and complaints open a ticket in the support inbox, and later messages wait for the agent. |
 | The model can decline or fail | Server-side refusal fallback is on. A refusal, an API error or too many tool rounds gets a short reply in the customer's language offering a person, and the saved transcript stays valid. |
+| A customer closes the tab mid-reply | The model call in flight is cancelled, so it stops costing money, and the chat's lock is released for the next message. |
 
 ## Architecture
 
@@ -136,10 +137,11 @@ the approach works rather than measure it at scale.
 
 ## Tests
 
-96 tests (`pytest -q`) cover the language detector, policy search, order rules,
+98 tests (`pytest -q`) cover the language detector, policy search, order rules,
 redaction, every tool's guard rails, the engine's tool loop (including refusals, API
-errors, the round limit, cut-off tool input and the refusal-fallback echo rules), and
-the web API (streaming, agent auth, returns, rate limits). The model is replaced by a
+errors, the round limit, cut-off tool input, the refusal-fallback echo rules and a
+customer leaving mid-reply), and the web API (streaming, agent auth, returns, rate
+limits, and the limiter forgetting idle visitors). The model is replaced by a
 scripted fake, so tests are fast and free.
 
 ## Configuration

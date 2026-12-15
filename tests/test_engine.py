@@ -193,3 +193,39 @@ async def test_usage_is_recorded(make_engine, store: Store, conv: str) -> None:
     await collect(make_engine(ScriptedBackend(text("hi"))), conv, "hello")
     assert store.usage(conv).input_tokens == 100
     assert store.get_conversation(conv).cost_usd > 0  # type: ignore[union-attr]
+
+
+class _SlowBackend:
+    """Streams one word, then waits on the model forever, like a long reply in flight."""
+
+    def __init__(self) -> None:
+        self.cancelled = False
+
+    async def run(self, *, system: str, messages: Any, tools: Any, on_text: Any) -> TurnResult:
+        import asyncio
+
+        await on_text("Checking")
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            self.cancelled = True
+            raise
+        raise AssertionError("unreachable")
+
+
+async def test_model_call_is_cancelled_when_the_customer_leaves(
+    make_engine, store: Store, conv: str
+) -> None:
+    import asyncio
+
+    backend = _SlowBackend()
+    engine = make_engine(backend)
+    stream = engine.respond(conv, "where is my order?")
+    async for ev in stream:
+        if ev["type"] == "text":
+            break
+    await stream.aclose()  # the browser closed the tab mid-reply
+    await asyncio.sleep(0.05)
+    assert backend.cancelled, "the model call kept running (and billing) after the customer left"
+    # the next message is not blocked behind the abandoned one
+    assert not engine._lock(conv).locked()

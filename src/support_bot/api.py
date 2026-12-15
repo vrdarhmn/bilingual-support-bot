@@ -7,7 +7,7 @@ import json
 import secrets
 import time
 from collections import defaultdict, deque
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from importlib import resources
 from typing import Annotated, Any
 
@@ -43,12 +43,22 @@ class AgentReplyIn(BaseModel):
 class RateLimiter:
     """A sliding one-minute window per client address. In memory, one process."""
 
-    def __init__(self, per_minute: int) -> None:
+    def __init__(self, per_minute: int, clock: Callable[[], float] = time.monotonic) -> None:
         self.per_minute = per_minute
+        self.clock = clock
         self.hits: dict[str, deque[float]] = defaultdict(deque)
+        self._last_sweep = clock()
+
+    def _sweep(self, now: float) -> None:
+        """Forget clients with no hits in the last minute, so the table stays small."""
+        self._last_sweep = now
+        for key in [k for k, q in self.hits.items() if not q or now - q[-1] > 60]:
+            del self.hits[key]
 
     def check(self, key: str) -> bool:
-        now = time.monotonic()
+        now = self.clock()
+        if now - self._last_sweep > 60:
+            self._sweep(now)
         q = self.hits[key]
         while q and now - q[0] > 60:
             q.popleft()

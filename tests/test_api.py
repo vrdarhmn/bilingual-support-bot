@@ -134,3 +134,18 @@ def test_message_size_is_bounded(client: TestClient) -> None:
     conv = client.post("/api/conversations").json()["id"]
     r = client.post(f"/api/conversations/{conv}/messages", json={"text": "x" * 5000})
     assert r.status_code == 422
+
+
+def test_rate_limiter_limits_and_forgets_idle_clients() -> None:
+    from support_bot.api import RateLimiter
+
+    now = [0.0]
+    rl = RateLimiter(2, clock=lambda: now[0])
+    assert rl.check("a") and rl.check("a")
+    assert not rl.check("a")  # third hit inside the minute is refused
+    for i in range(500):
+        rl.check(f"visitor-{i}")
+    assert len(rl.hits) == 501
+    now[0] = 61.0  # a minute later
+    assert rl.check("a")  # the window has moved on
+    assert set(rl.hits) == {"a"}  # the 500 one-time visitors are forgotten

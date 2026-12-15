@@ -48,14 +48,22 @@ class Engine:
     backend: ModelBackend
     clock: Callable[[], date] = today
     _locks: dict[str, asyncio.Lock] = field(default_factory=dict)
+    _inflight: dict[str, asyncio.Task[Any]] = field(default_factory=dict)
 
     def _lock(self, conv_id: str) -> asyncio.Lock:
         return self._locks.setdefault(conv_id, asyncio.Lock())
 
     async def respond(self, conv_id: str, text: str) -> AsyncIterator[Event]:
         async with self._lock(conv_id):
-            async for event in self._respond(conv_id, text):
-                yield event
+            try:
+                async for event in self._respond(conv_id, text):
+                    yield event
+            finally:
+                # If the customer left mid-reply (the stream was closed early), stop the
+                # model call instead of letting it run, and bill, in the background.
+                task = self._inflight.pop(conv_id, None)
+                if task is not None and not task.done():
+                    task.cancel()
 
     async def _respond(self, conv_id: str, raw_text: str) -> AsyncIterator[Event]:
         conv = self.store.get_conversation(conv_id)
@@ -139,6 +147,7 @@ class Engine:
                     system=system, messages=history + pending, tools=TOOLS, on_text=on_text
                 )
             )
+            self._inflight[conv_id] = task
             round_text: list[str] = []
             while not task.done() or not queue.empty():
                 try:
