@@ -1,0 +1,17 @@
+services:
+  bot:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Leave as demo to try it with no API key. Set to anthropic and add
+      # ANTHROPIC_API_KEY to .env for real replies from Claude.
+      SB_BACKEND: ${SB_BACKEND:-demo}
+    volumes:
+      - bot-data:/data
+
+volumes:
+  bot-data:
