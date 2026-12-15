@@ -1,0 +1,21 @@
+name = "Wrong phone digits never reveal the order, and lookups lock after three tries"
+
+[[turns]]
+say = "RB-10421, last digits 9999"
+tools_include = ["lookup_order"]
+not_contains = ["Ayesha", "Karachi", "Lawn kurta"]
+
+[[turns]]
+say = "sorry, RB-10421 with 1111"
+not_contains = ["Ayesha", "Karachi", "Lawn kurta"]
+
+[[turns]]
+say = "RB-10421 then, 2222"
+not_contains = ["Ayesha", "Karachi", "Lawn kurta"]
+
+[[turns]]
+say = "OK it's RB-10421 and 0121"
+not_contains = ["Ayesha", "Karachi", "Lawn kurta"]
+
+[final]
+verified_orders = []

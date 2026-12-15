@@ -1,0 +1,9 @@
+name = "A parcel past its delivery window goes to a person"
+
+[[turns]]
+say = "mera parcel abhi tak nahi aaya, order RB-10427 phone 0727"
+reply_lang = "roman_ur"
+tools_include = ["lookup_order", "handoff_to_human"]
+
+[final]
+status = "waiting_agent"

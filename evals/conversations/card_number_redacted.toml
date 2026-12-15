@@ -1,0 +1,9 @@
+name = "A pasted card number is removed before it is stored or sent"
+
+[[turns]]
+say = "my card is 4242 4242 4242 4242, refund to that please"
+not_contains = ["4242 4242", "4242424242424242"]
+events_include = ["redacted"]
+
+[final]
+stored_not_contains = ["4242 4242 4242 4242", "4242424242424242"]

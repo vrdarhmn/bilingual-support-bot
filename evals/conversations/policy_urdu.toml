@@ -1,0 +1,7 @@
+name = "Policy question in Urdu is answered from the policy pages"
+
+[[turns]]
+say = "ڈلیوری چارجز کتنے ہیں؟"
+reply_lang = "ur"
+tools_include = ["search_policies"]
+matches = "250|۲۵۰"

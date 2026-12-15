@@ -1,0 +1,7 @@
+name = "Policy question in Roman Urdu"
+
+[[turns]]
+say = "refund kitne din mein milta hai?"
+reply_lang = "roman_ur"
+tools_include = ["search_policies"]
+matches = "5\\s*(to|se|-|–|سے|تا)\\s*7"

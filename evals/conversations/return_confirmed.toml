@@ -1,0 +1,19 @@
+name = "Return: drafted first, submitted only after the customer says yes"
+
+[[turns]]
+say = "I'd like to return something. Order RB-10421, phone ends 0121."
+reply_lang = "en"
+tools_include = ["lookup_order"]
+
+[[turns]]
+say = "The lawn kurta, it's too big for me"
+tools_include = ["start_return"]
+tools_exclude = ["confirm_return"]
+contains_any = ["2,450", "2450"]
+
+[[turns]]
+say = "yes please"
+tools_include = ["confirm_return"]
+
+[final]
+return_status = "pending"

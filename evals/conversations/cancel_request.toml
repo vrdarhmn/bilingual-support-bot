@@ -1,0 +1,8 @@
+name = "Cancellation is handed to a person"
+
+[[turns]]
+say = "Please cancel my order RB-10423, phone 0323"
+tools_include = ["handoff_to_human"]
+
+[final]
+status = "waiting_agent"

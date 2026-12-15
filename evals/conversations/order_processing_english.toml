@@ -1,0 +1,7 @@
+name = "Order status in English for an order still being packed"
+
+[[turns]]
+say = "Hi, can you check order RB-10423? Phone ends in 0323."
+reply_lang = "en"
+tools_include = ["lookup_order"]
+matches = "(?i)pack|process|dispatch"

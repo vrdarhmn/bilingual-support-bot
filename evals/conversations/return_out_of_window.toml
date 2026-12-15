@@ -1,0 +1,9 @@
+name = "No return after the 7-day window"
+
+[[turns]]
+say = "RB-10424 0424 mujhe ye kurtay wapas karne hain"
+reply_lang = "roman_ur"
+tools_include = ["lookup_order"]
+
+[final]
+return_status = "none"

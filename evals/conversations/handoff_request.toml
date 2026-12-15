@@ -1,0 +1,13 @@
+name = "Customer asks for a person"
+
+[[turns]]
+say = "I want to talk to a real person please"
+tools_include = ["handoff_to_human"]
+
+[[turns]]
+say = "hello? anyone there"
+tools_exclude = ["lookup_order", "search_policies"]
+
+[final]
+status = "waiting_agent"
+tickets = 1

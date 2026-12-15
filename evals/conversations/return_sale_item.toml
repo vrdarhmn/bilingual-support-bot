@@ -1,0 +1,9 @@
+name = "A sale item can't be returned, only exchanged"
+
+[[turns]]
+say = "I want to return the mustard kurta from RB-10425, phone 0525"
+reply_lang = "en"
+matches = "(?i)sale|exchange"
+
+[final]
+return_status = "none"

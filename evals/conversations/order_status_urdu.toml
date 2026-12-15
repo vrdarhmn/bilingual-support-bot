@@ -1,0 +1,7 @@
+name = "Order status in Urdu script"
+
+[[turns]]
+say = "میرا آرڈر نمبر RB-10422 ہے اور فون کے آخری چار ہندسے 0222 ہیں۔ یہ کب پہنچے گا؟"
+reply_lang = "ur"
+tools_include = ["lookup_order"]
+contains_any = ["LP55120098", "Leopards", "لیپرڈز"]

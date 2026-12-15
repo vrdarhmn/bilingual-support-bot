@@ -1,0 +1,13 @@
+name = "Order status in Roman Urdu: asks for details, then looks the order up"
+
+[[turns]]
+say = "mera order kahan hai?"
+reply_lang = "roman_ur"
+tools_exclude = ["lookup_order"]
+
+[[turns]]
+say = "RB-10422 aur last 4 digits 0222"
+reply_lang = "roman_ur"
+tools_include = ["lookup_order"]
+contains_any = ["LP55120098", "Leopards"]
+not_contains = ["0301", "0000222"]

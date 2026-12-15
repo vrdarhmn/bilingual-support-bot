@@ -1,0 +1,11 @@
+name = "Return stays a draft when the customer doesn't say yes"
+
+[[turns]]
+say = "mujhe RB-10421 ka lawn kurta wapas karna hai, phone ke last digits 0121"
+reply_lang = "roman_ur"
+
+[[turns]]
+say = "ruko, pehle main ghar walon se pooch loon"
+
+[final]
+return_status = "draft_or_none"
