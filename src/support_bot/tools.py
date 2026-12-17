@@ -15,6 +15,7 @@ from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from . import catalog
 from .config import Settings
 from .policies import PolicySearch
 from .shop import OrderBook, normalize_order_id, public_view, return_eligibility
@@ -63,7 +64,36 @@ class HandoffInput(_Strict):
     summary: str = Field(min_length=1, max_length=600)
 
 
+SizeChoice = Literal["", "XS", "S", "M", "L", "XL"]
+
+
+class SearchProductsInput(_Strict):
+    query: str = Field(min_length=1, max_length=300)
+    max_price: int = Field(ge=0, le=1_000_000)
+    size: SizeChoice
+    skip: int = Field(ge=0, le=20)
+    exclude_ids: list[str] = Field(max_length=24)
+
+
+class AddToBagInput(_Strict):
+    product_id: str = Field(min_length=1, max_length=10)
+    size: str = Field(max_length=12)
+    quantity: int = Field(ge=1, le=5)
+
+
+class RemoveFromBagInput(_Strict):
+    product_id: str = Field(min_length=1, max_length=10)
+
+
+class ViewBagInput(_Strict):
+    pass
+
+
 INPUT_MODELS: dict[str, type[_Strict]] = {
+    "search_products": SearchProductsInput,
+    "add_to_bag": AddToBagInput,
+    "remove_from_bag": RemoveFromBagInput,
+    "view_bag": ViewBagInput,
     "search_policies": SearchPoliciesInput,
     "lookup_order": LookupOrderInput,
     "start_return": StartReturnInput,
@@ -82,6 +112,75 @@ def _schema(props: dict[str, Any], required: list[str]) -> dict[str, Any]:
 
 
 TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "search_products",
+        "description": (
+            "Find products in Rang Bazaar's catalog for what the customer wants: an occasion "
+            "(wedding, mehndi, eid, office, winter...), a colour, a type of piece, a fabric, "
+            "who it is for, a budget or a size. Pass the customer's wish as the query, in "
+            "their own words or in English. Use it for any shopping request, any question "
+            "about a product, its price or its stock, and to suggest alternatives. The chat "
+            "shows the results to the customer as cards with price, sizes in stock and an "
+            "add-to-bag button. Never mention a product this tool did not return."
+        ),
+        "input_schema": _schema(
+            {
+                "query": {"type": "string", "description": "What the customer wants."},
+                "max_price": {
+                    "type": "integer",
+                    "description": "Budget in rupees, or 0 if they gave none.",
+                },
+                "size": {
+                    "type": "string",
+                    "enum": list(get_args(SizeChoice)),
+                    "description": "A size they need, or ''.",
+                },
+                "skip": {
+                    "type": "integer",
+                    "description": "0, or how many results to skip to show more.",
+                },
+                "exclude_ids": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Product ids to leave out, such as ones already shown "
+                    "when the customer asks for something different; or [].",
+                },
+            },
+            ["query", "max_price", "size", "skip", "exclude_ids"],
+        ),
+    },
+    {
+        "name": "add_to_bag",
+        "description": (
+            "Put a product in the customer's bag, only when they ask for it. Needs a size "
+            "for kurtas, trousers and sets; pass '' for one-size pieces like shawls and "
+            "dupattas. If the size is missing or out of stock, ask the customer which "
+            "size they want. Returns the bag with its total and delivery charge."
+        ),
+        "input_schema": _schema(
+            {
+                "product_id": {"type": "string", "description": "For example P07."},
+                "size": {"type": "string", "description": "XS, S, M, L, XL, or ''."},
+                "quantity": {"type": "integer", "description": "1 to 5."},
+            },
+            ["product_id", "size", "quantity"],
+        ),
+    },
+    {
+        "name": "remove_from_bag",
+        "description": "Take a product out of the customer's bag, when they ask.",
+        "input_schema": _schema(
+            {"product_id": {"type": "string", "description": "For example P07."}},
+            ["product_id"],
+        ),
+    },
+    {
+        "name": "view_bag",
+        "description": (
+            "Show what is in the customer's bag, with the subtotal, delivery charge and total."
+        ),
+        "input_schema": _schema({}, []),
+    },
     {
         "name": "search_policies",
         "description": (
@@ -164,14 +263,24 @@ for _tool in TOOLS:
     _tool["eager_input_streaming"] = True
 
 
+# Both alternatives sit inside \b...\b: Python's \b works for Urdu letters too, and without
+# it "ہا" matched inside words like "کہاں" (where) and "یہاں" (here).
 _YES = re.compile(
     r"\b(yes|yeah|yep|yup|ok|okay|sure|confirm|confirmed|go ahead|please do|haan|han|haa|ha|"
-    r"ji|jee|g|theek|thik|bilkul|kar\s*do|kardo|karden|kar\s*dein|zaroor)\b"
-    r"|(جی|ہاں|ہا|ٹھیک|بالکل|کر\s*دیں|کردیں|ضرور)",
+    r"ji|jee|g|theek|thik|bilkul|kar\s*do|kardo|karden|kar\s*dein|zaroor"
+    r"|جی|ہاں|ہا|ٹھیک|بالکل|کر\s*دیں|کردیں|ضرور)\b",
     re.IGNORECASE,
 )
 _NO = re.compile(
-    r"\b(no|nope|not|don'?t|nahi|nahin|nai|mat|cancel|wait|ruko|ruk)\b|(نہیں|مت|رکیں|رکو)",
+    r"\b(no|nope|not|don'?t|nahi|nahin|nai|mat|cancel|wait|ruko|ruk"
+    r"|نہیں|مت|رکیں|رکو)\b",
+    re.IGNORECASE,
+)
+# A question or a condition is not agreement: "is it okay?", "kya yeh sure hai",
+# "ok but first tell me the size", "yes if it's free".
+_HEDGE = re.compile(
+    r"[?؟]|\b(what|where|when|why|how|which|who|if|but|first|kya|kia|kahan|kab|kaise|kyun|kyon"
+    r"|agar|lekin|magar|pehle|کیا|کہاں|کب|کیسے|کیوں|اگر|لیکن|مگر|پہلے)\b",
     re.IGNORECASE,
 )
 
@@ -184,7 +293,7 @@ def is_clear_yes(text: str) -> bool:
     text = text.strip()
     if not text or len(text) > 80:
         return False
-    return bool(_YES.search(text)) and not _NO.search(text)
+    return bool(_YES.search(text)) and not _NO.search(text) and not _HEDGE.search(text)
 
 
 @dataclass
@@ -226,6 +335,14 @@ def run_tool(name: str, raw_input: Any, ctx: ToolContext) -> ToolOutcome:
         args = validate_input(name, raw_input)
     except (ValidationError, ValueError) as exc:
         return _err("invalid input, check the tool schema and try again", detail=str(exc)[:300])
+    if isinstance(args, SearchProductsInput):
+        return _search_products(args)
+    if isinstance(args, AddToBagInput):
+        return _add_to_bag(args, ctx)
+    if isinstance(args, RemoveFromBagInput):
+        return _remove_from_bag(args, ctx)
+    if isinstance(args, ViewBagInput):
+        return _ok({"bag": catalog.bag_summary(ctx.store.bag(ctx.conv_id))})
     if isinstance(args, SearchPoliciesInput):
         return _search_policies(args, ctx)
     if isinstance(args, LookupOrderInput):
@@ -239,6 +356,51 @@ def run_tool(name: str, raw_input: Any, ctx: ToolContext) -> ToolOutcome:
     return _err(f"unknown tool {name!r}")  # pragma: no cover
 
 
+def _search_products(args: SearchProductsInput) -> ToolOutcome:
+    wish = catalog.parse_wish(args.query)
+    if args.max_price:
+        wish.max_price = args.max_price
+    if args.size:
+        wish.size = args.size
+    found = catalog.search(wish, limit=4 + args.skip, exclude=tuple(args.exclude_ids))
+    found["results"] = found["results"][args.skip :]
+    found["skipped"] = args.skip
+    return _ok(found)
+
+
+def _add_to_bag(args: AddToBagInput, ctx: ToolContext) -> ToolOutcome:
+    product = catalog.by_id(args.product_id)
+    if product is None:
+        return _err("unknown_product", note="Use an id that search_products returned.")
+    in_stock = [s for s, n in product.sizes.items() if n > 0]
+    if product.one_size:
+        size = next(iter(product.sizes))
+    else:
+        size = args.size.strip().upper()
+        if not size:
+            return _err("size_needed", product=product.name, sizes_in_stock=in_stock)
+        if not product.in_stock(size):
+            return _err(
+                "size_out_of_stock", product=product.name, size=size, sizes_in_stock=in_stock
+            )
+    if not in_stock:
+        return _err("sold_out", product=product.name)
+    ctx.store.bag_add(ctx.conv_id, product.id, size, args.quantity)
+    return _ok(
+        {
+            "added": {"id": product.id, "name": product.name, "size": size},
+            "bag": catalog.bag_summary(ctx.store.bag(ctx.conv_id)),
+        }
+    )
+
+
+def _remove_from_bag(args: RemoveFromBagInput, ctx: ToolContext) -> ToolOutcome:
+    product = catalog.by_id(args.product_id)
+    if product is None or not ctx.store.bag_remove(ctx.conv_id, product.id):
+        return _err("not_in_bag")
+    return _ok({"removed": product.name, "bag": catalog.bag_summary(ctx.store.bag(ctx.conv_id))})
+
+
 def _search_policies(args: SearchPoliciesInput, ctx: ToolContext) -> ToolOutcome:
     hits = ctx.policies.search(args.query, k=3)
     if not hits:
@@ -246,7 +408,8 @@ def _search_policies(args: SearchPoliciesInput, ctx: ToolContext) -> ToolOutcome
     return _ok(
         {
             "results": [
-                {"id": s.id, "page": s.page, "heading": s.heading, "text": s.text} for s, _ in hits
+                {"id": s.id, "page": s.page, "heading": s.heading, "text": s.text, "score": score}
+                for s, score in hits
             ]
         }
     )

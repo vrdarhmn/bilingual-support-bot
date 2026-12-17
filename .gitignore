@@ -11,3 +11,4 @@ dist/
 build/
 eval-report.md
 eval-results.json
+out/

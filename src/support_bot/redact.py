@@ -13,8 +13,12 @@ from dataclasses import dataclass
 _CNIC = re.compile(r"(?<!\d)\d{5}[-\s]?\d{7}[-\s]?\d(?!\d)")
 # 13 to 19 digits, optionally grouped by spaces or dashes. Checked with Luhn.
 _CARD = re.compile(r"(?<!\d)(?:\d[ \-]?){12,18}\d(?!\d)")
-# "OTP 482913", "code: 4829", "pin 1234"
-_OTP = re.compile(r"\b(otp|code|pin|کوڈ|پن)\s*[:#\-]?\s*(\d{4,8})\b", re.IGNORECASE)
+# "OTP 482913", "code: 4829", "pin 1234", "my otp is 482913", "code hai 4829"
+_OTP = re.compile(
+    r"\b(otp|code|pin|کوڈ|پن)\s*(?:(?:is|hai|ہے)\s*)?[:#\-]?\s*(\d{4,8})\b", re.IGNORECASE
+)
+# "order code 10421" is an order number, not a secret.
+_ORDER_BEFORE = re.compile(r"(order|آرڈر)\W*$", re.IGNORECASE)
 
 
 def luhn_ok(digits: str) -> bool:
@@ -50,6 +54,8 @@ def redact(text: str) -> Redaction:
         return "[CNIC removed]"
 
     def otp(m: re.Match[str]) -> str:
+        if _ORDER_BEFORE.search(m.string[max(0, m.start() - 12) : m.start()]):
+            return m.group(0)
         kinds.append("one-time code")
         return f"{m.group(1)} [removed]"
 

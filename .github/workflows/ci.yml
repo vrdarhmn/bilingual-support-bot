@@ -39,6 +39,7 @@ jobs:
         run: |
           node --check src/support_bot/static/widget.js
           node --check src/support_bot/static/agent.js
+          node --check src/support_bot/static/shop.js
 
   docker:
     runs-on: ubuntu-latest

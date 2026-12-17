@@ -1,26 +1,452 @@
-.rb-launch, .rb-panel { --rb-ink: #111; --rb-muted: #6b6b6b; --rb-line: #e6e6e6; --rb-soft: #f6f6f6; }
-.rb-launch { position: fixed; right: 22px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--rb-ink); color: #fff; font-size: 24px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.15); z-index: 9999; }
-.rb-panel { position: fixed; right: 22px; bottom: 90px; width: 370px; max-width: calc(100vw - 32px); height: 560px; max-height: calc(100vh - 120px); display: none; flex-direction: column; background: #fff; border: 1px solid var(--rb-line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.12); overflow: hidden; z-index: 9999; color: var(--rb-ink); font-family: system-ui, -apple-system, "Segoe UI", "Noto Nastaliq Urdu", sans-serif; }
-.rb-panel.open { display: flex; }
-.rb-head { padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--rb-line); display: flex; justify-content: space-between; align-items: center; }
-.rb-head b { font-size: 15px; }
-.rb-head small { display: block; color: var(--rb-muted); font-size: 12px; }
-.rb-head button { background: none; border: 0; color: var(--rb-muted); font-size: 20px; cursor: pointer; }
-.rb-head button:hover { color: var(--rb-ink); }
-.rb-log { flex: 1; overflow-y: auto; padding: 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
-.rb-msg { max-width: 85%; padding: 9px 12px; border-radius: 12px; line-height: 1.45; font-size: 14px; white-space: pre-wrap; word-wrap: break-word; unicode-bidi: plaintext; }
-.rb-msg[dir="rtl"], .rb-msg:lang(ur) { font-size: 15px; line-height: 1.9; }
-.rb-customer { align-self: flex-end; background: var(--rb-ink); color: #fff; border-bottom-right-radius: 4px; }
-.rb-bot { align-self: flex-start; background: var(--rb-soft); border-bottom-left-radius: 4px; }
-.rb-agent { align-self: flex-start; background: #fff; border: 1px solid var(--rb-ink); border-bottom-left-radius: 4px; }
-.rb-agent::before { content: "Support team"; display: block; font-size: 11px; font-weight: 600; color: var(--rb-muted); margin-bottom: 2px; }
-.rb-system { align-self: center; font-size: 12px; color: var(--rb-muted); background: none; padding: 2px 6px; }
-.rb-status { font-size: 12px; color: var(--rb-muted); padding: 0 4px; min-height: 16px; }
-.rb-quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; background: #fff; }
-.rb-quick button { border: 1px solid var(--rb-line); background: #fff; border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; color: var(--rb-ink); }
-.rb-quick button:hover { border-color: var(--rb-ink); }
-.rb-form { display: flex; gap: 8px; padding: 10px 12px 12px; background: #fff; border-top: 1px solid var(--rb-line); }
-.rb-form textarea { flex: 1; resize: none; border: 1px solid var(--rb-line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; height: 40px; color: var(--rb-ink); }
-.rb-form textarea:focus { outline: none; border-color: var(--rb-ink); }
-.rb-form button { border: 0; background: var(--rb-ink); color: #fff; border-radius: 8px; padding: 0 14px; cursor: pointer; }
-.rb-form button:disabled { opacity: .4; cursor: default; }
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Figtree:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400..600&display=swap");
+
+/* Rang Bazaar chat widget. Colours come from ajrak block printing: indigo, madder red,
+   haldi (turmeric) yellow on white cotton. */
+.rb-launch, .rb-panel {
+  --rb-indigo: #1e2a5a;
+  --rb-indigo-soft: #eef0f6;
+  --rb-madder: #a3302a;
+  --rb-haldi: #d6a02a;
+  --rb-text: #1c2033;
+  --rb-muted: #5d6276;
+  --rb-line: #dcdfe9;
+  --rb-latin: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --rb-urdu: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif;
+  font-family: var(--rb-latin), var(--rb-urdu);
+}
+
+/* The ajrak band: a madder ground with indigo diamonds and white dots. */
+.rb-ajrak {
+  background-color: var(--rb-madder);
+  background-image:
+    radial-gradient(circle, #fff 0 1.6px, transparent 2.2px),
+    linear-gradient(45deg, var(--rb-indigo) 25%, transparent 25% 75%, var(--rb-indigo) 75%),
+    linear-gradient(-45deg, var(--rb-indigo) 25%, transparent 25% 75%, var(--rb-indigo) 75%);
+  background-size: 12px 12px, 12px 12px, 12px 12px;
+  background-position: 6px 6px, 0 0, 0 0;
+}
+
+.rb-launch {
+  position: fixed; right: 24px; bottom: 24px; z-index: 9999;
+  width: 60px; height: 60px; border-radius: 50%; border: 3px solid #fff;
+  background: var(--rb-indigo); color: #fff; cursor: pointer;
+  display: grid; place-items: center;
+  box-shadow: 0 6px 20px rgba(30, 42, 90, .35);
+  transition: transform .15s ease;
+}
+.rb-launch:hover { transform: scale(1.06); }
+.rb-launch svg { width: 26px; height: 26px; }
+.rb-launch .rb-x { display: none; }
+.rb-launch[aria-expanded="true"] .rb-bubble-icon { display: none; }
+.rb-launch[aria-expanded="true"] .rb-x { display: block; }
+
+.rb-panel {
+  position: fixed; right: 24px; bottom: 98px; z-index: 9999;
+  width: 390px; max-width: calc(100vw - 32px);
+  height: 600px; max-height: calc(100vh - 180px);
+  display: none; flex-direction: column; overflow: hidden;
+  background: #fff; color: var(--rb-text);
+  border-radius: 18px; border: 1px solid var(--rb-line);
+  box-shadow: 0 18px 50px rgba(30, 42, 90, .22);
+  transform-origin: bottom right;
+}
+.rb-panel.open { display: flex; animation: rb-open .18s ease-out; }
+@keyframes rb-open { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+
+.rb-head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 14px 14px 16px;
+  background: var(--rb-indigo); color: #fff; position: relative;
+}
+.rb-head .rb-avatar {
+  width: 40px; height: 40px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; background: #fff; color: var(--rb-indigo);
+  font-family: var(--rb-urdu); font-size: 17px; line-height: 1; padding-bottom: 6px;
+}
+.rb-head .rb-title { flex: 1; min-width: 0; }
+.rb-head b { display: block; font-family: "Bricolage Grotesque", var(--rb-latin); font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+.rb-head small { display: block; font-size: 12.5px; opacity: .8; margin-top: 1px; }
+.rb-head button {
+  width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+  background: transparent; color: #fff; font-size: 22px; line-height: 1;
+}
+.rb-head button:hover { background: rgba(255, 255, 255, .14); }
+.rb-band { height: 6px; flex: none; }
+
+/* Under the header: the AI steps switch and New chat. */
+.rb-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none;
+  padding: 7px 12px 7px 14px; border-bottom: 1px solid var(--rb-line); font-size: 13px;
+}
+.rb-bar button { border: 0; background: none; font: inherit; font-size: 13px; color: var(--rb-indigo); cursor: pointer; }
+.rb-switch { display: inline-flex; align-items: center; gap: 8px; padding: 2px 0; }
+.rb-track {
+  position: relative; width: 30px; height: 18px; border-radius: 999px; background: #c4c9db;
+  transition: background .15s;
+}
+.rb-track::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s;
+}
+.rb-switch[aria-checked="true"] .rb-track { background: var(--rb-indigo); }
+.rb-switch[aria-checked="true"] .rb-track::after { transform: translateX(12px); }
+.rb-bar .rb-new { padding: 4px 10px; border-radius: 999px; }
+.rb-bar .rb-new:hover { background: var(--rb-indigo-soft); }
+
+/* AI steps: what the assistant did for one message. Hidden unless the switch is on. */
+.rb-trace { display: none; }
+.rb-steps-on .rb-trace {
+  display: flex; flex-direction: column; gap: 4px; align-self: stretch;
+  margin: 0 6px; padding: 9px 11px; border-radius: 10px;
+  border: 1px dashed #c4c9db; background: #fafbfd; font-size: 12.5px; line-height: 1.45; color: var(--rb-muted);
+}
+.rb-trace > b { color: var(--rb-indigo); font-size: 12.5px; font-weight: 650; }
+.rb-step { display: grid; grid-template-columns: 76px 1fr; gap: 8px; }
+.rb-step-label { color: var(--rb-text); font-weight: 600; }
+.rb-step.rb-ok .rb-step-label::after { content: " ✓"; color: #2f7d4f; }
+.rb-step.rb-fail .rb-step-label::after { content: " ✕"; color: var(--rb-madder); }
+.rb-step.rb-warn .rb-step-label { color: #8a5d00; }
+
+.rb-log {
+  flex: 1; overflow-y: auto; padding: 18px 14px 10px;
+  display: flex; flex-direction: column; gap: 10px;
+  scroll-behavior: smooth;
+}
+.rb-msg {
+  max-width: 84%; padding: 10px 13px; border-radius: 16px;
+  font-size: 14.5px; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext;
+}
+/* Nastaliq is tall: give Urdu text room so the dots and descenders are not cut off. */
+.rb-msg.rb-ur { font-family: var(--rb-urdu); font-size: 15.5px; line-height: 2.25; padding: 6px 14px 8px; }
+.rb-customer { align-self: flex-end; background: var(--rb-indigo); color: #fff; border-bottom-right-radius: 5px; }
+.rb-bot { align-self: flex-start; background: var(--rb-indigo-soft); border-bottom-left-radius: 5px; }
+.rb-agent {
+  align-self: flex-start; background: #fff; border: 1px solid var(--rb-line);
+  border-left: 4px solid var(--rb-madder); border-bottom-left-radius: 5px;
+}
+.rb-agent::before {
+  content: "Support team"; display: block; margin-bottom: 3px;
+  font-family: var(--rb-latin); font-size: 12px; font-weight: 650; line-height: 1.4;
+  color: var(--rb-madder);
+}
+.rb-system {
+  align-self: center; max-width: 92%; text-align: center;
+  font-size: 12.5px; color: var(--rb-muted); padding: 2px 8px;
+}
+.rb-system.rb-ur { font-size: 13px; line-height: 2; padding: 0 8px; }
+
+/* The bot is working: three dots, or what it is doing ("Looking up your order"). */
+.rb-typing {
+  align-self: flex-start; display: flex; align-items: center; gap: 8px;
+  padding: 10px 13px; border-radius: 16px; border-bottom-left-radius: 5px;
+  background: var(--rb-indigo-soft); color: var(--rb-muted); font-size: 13px;
+}
+.rb-dots { display: inline-flex; gap: 4px; }
+.rb-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--rb-haldi); animation: rb-blink 1s infinite ease-in-out; }
+.rb-dots i:nth-child(2) { animation-delay: .15s; }
+.rb-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes rb-blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+.rb-status:empty { display: none; }
+.rb-status {
+  margin: 0 14px 8px; padding: 8px 12px; border-radius: 10px;
+  background: #fbf3df; color: #6b4e0c; font-size: 13px; line-height: 1.4;
+}
+
+.rb-quick[hidden] { display: none; }
+.rb-quick {
+  display: flex; gap: 6px; padding: 2px 14px 10px; overflow-x: auto; flex: none;
+  scrollbar-width: none;
+}
+.rb-quick::-webkit-scrollbar { display: none; }
+.rb-quick button {
+  flex: none; border: 1px solid var(--rb-line); background: #fff; color: var(--rb-indigo);
+  border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer;
+  white-space: nowrap;
+}
+.rb-quick button:hover { border-color: var(--rb-indigo); background: var(--rb-indigo-soft); }
+
+.rb-form {
+  display: flex; align-items: flex-end; gap: 8px; flex: none;
+  padding: 10px 12px 12px; border-top: 1px solid var(--rb-line);
+}
+.rb-form textarea {
+  flex: 1; min-width: 0; resize: none; min-height: 44px; max-height: 120px; overflow-y: hidden;
+  border: 1px solid var(--rb-line); border-radius: 12px; padding: 11px 12px;
+  font: inherit; font-size: 14.5px; line-height: 1.4; color: var(--rb-text); background: #fff;
+}
+.rb-form textarea:focus { outline: none; border-color: var(--rb-indigo); box-shadow: 0 0 0 3px rgba(30, 42, 90, .12); }
+.rb-form button {
+  height: 44px; padding: 0 16px; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--rb-indigo); color: #fff; font: inherit; font-size: 14.5px; font-weight: 600;
+}
+.rb-form button:disabled { opacity: .45; cursor: default; }
+
+/* Stylist cards: suggested products scroll sideways; tapping a size adds it to the bag. */
+.rb-cards {
+  display: flex; gap: 10px; flex: none; overflow-x: auto; scroll-snap-type: x mandatory;
+  margin: 0 -14px; padding: 2px 14px 8px; scroll-padding-inline: 14px; scrollbar-width: thin;
+}
+.rb-pc {
+  flex: none; width: 168px; scroll-snap-align: start; display: flex; flex-direction: column;
+  border: 1px solid var(--rb-line); border-radius: 12px; overflow: hidden; background: #fff;
+}
+.rb-pc-cloth { position: relative; height: 104px; }
+.rb-badge {
+  position: absolute; top: 7px; left: 7px; padding: 2px 7px; border-radius: 3px;
+  background: #fff; color: var(--rb-indigo); font-size: 11px; font-weight: 700;
+}
+.rb-badge-sale { background: var(--rb-madder); color: #fff; }
+.rb-pc-name { margin: 9px 10px 0; font-size: 13.5px; font-weight: 650; line-height: 1.3; }
+.rb-pc-meta { display: block; margin: 1px 10px 0; color: var(--rb-muted); font-size: 12px; }
+.rb-pc-meta::first-letter { text-transform: uppercase; }
+.rb-pc-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin: 5px 10px 0; }
+.rb-pc-price { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.rb-pc-price s { color: var(--rb-muted); font-weight: 400; font-size: 11.5px; }
+.rb-pc-price.rb-on-sale { color: var(--rb-madder); }
+.rb-pc-rating { font-size: 12px; color: #8a5d00; white-space: nowrap; }
+.rb-pc-rating small { color: var(--rb-muted); font-size: 11px; }
+.rb-pc-sizes { display: flex; flex-wrap: wrap; gap: 5px; margin: auto 10px 10px; padding-top: 9px; }
+.rb-size {
+  min-width: 30px; height: 28px; padding: 0 7px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--rb-line); background: #fff; color: var(--rb-indigo);
+  font: inherit; font-size: 12.5px; font-weight: 600;
+}
+.rb-size:hover:not(:disabled) { border-color: var(--rb-indigo); background: var(--rb-indigo); color: #fff; }
+.rb-size:disabled { color: #a9adbd; text-decoration: line-through; cursor: not-allowed; background: #f6f7fa; }
+.rb-size-one { flex: 1; border-color: var(--rb-indigo); }
+.rb-size-one:disabled { text-decoration: none; }
+
+.rb-bagcard {
+  align-self: stretch; flex: none; padding: 12px 13px; border-radius: 12px;
+  border: 1px solid var(--rb-line); background: #fff; font-size: 13.5px;
+}
+.rb-bag-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.rb-bag-head b { font-family: "Bricolage Grotesque", var(--rb-latin); color: var(--rb-indigo); font-size: 15px; }
+.rb-bag-head span, .rb-bag-empty { color: var(--rb-muted); font-size: 12.5px; }
+.rb-bag-empty { margin: 0; }
+.rb-bag-lines { list-style: none; margin: 0; padding: 0; }
+.rb-bag-lines li {
+  display: grid; grid-template-columns: 22px 1fr auto 24px; gap: 8px; align-items: center;
+  padding: 7px 0; border-bottom: 1px solid #eef0f5;
+}
+.rb-bag-dot { width: 22px; height: 22px; border-radius: 5px; }
+.rb-bag-what { line-height: 1.3; }
+.rb-bag-what small { display: block; color: var(--rb-muted); font-size: 11.5px; }
+.rb-bag-amount { font-weight: 600; white-space: nowrap; }
+.rb-bag-remove {
+  width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  color: var(--rb-muted); font-size: 16px; line-height: 1;
+}
+.rb-bag-remove:hover { background: #fbeceb; color: var(--rb-madder); }
+.rb-bag-sums { margin: 8px 0 0; }
+.rb-bag-sums div { display: flex; justify-content: space-between; padding: 1px 0; color: var(--rb-muted); }
+.rb-bag-sums dd { margin: 0; color: var(--rb-text); }
+.rb-bag-sums .rb-bag-total { margin-top: 3px; padding-top: 5px; border-top: 1px solid var(--rb-line); font-weight: 700; color: var(--rb-text); }
+.rb-bag-meter { display: grid; gap: 4px; margin-top: 10px; }
+.rb-bag-track { height: 6px; border-radius: 999px; background: var(--rb-indigo-soft); overflow: hidden; }
+.rb-bag-track i { display: block; height: 100%; border-radius: 999px; background: var(--rb-haldi); transition: width .3s ease; }
+.rb-bag-meter small { color: var(--rb-muted); font-size: 12px; }
+.rb-bag-note { margin: 8px 0 0; padding: 7px 9px; border-radius: 8px; background: #fbf3df; color: #6b4e0c; font-size: 12.5px; }
+.rb-checkout {
+  width: 100%; height: 38px; margin-top: 10px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--rb-indigo); color: #fff; font: inherit; font-size: 14px; font-weight: 600;
+}
+
+/* Voice input: language switch and microphone, beside the message box. */
+.rb-voice { display: flex; align-items: center; gap: 2px; height: 44px; }
+.rb-form .rb-voice button {
+  height: 34px; padding: 0 8px; border-radius: 9px; background: none; color: var(--rb-indigo);
+  font-size: 12.5px; font-weight: 600;
+}
+.rb-form .rb-voice button:hover { background: var(--rb-indigo-soft); }
+.rb-form .rb-voice .rb-voice-lang { font-family: var(--rb-latin), var(--rb-urdu); min-width: 34px; }
+.rb-form .rb-mic { width: 36px; padding: 0; display: grid; place-items: center; }
+.rb-mic svg { width: 20px; height: 20px; }
+.rb-form .rb-mic.rb-on { background: var(--rb-madder); color: #fff; animation: rb-pulse 1.2s infinite ease-in-out; }
+@keyframes rb-pulse { 50% { box-shadow: 0 0 0 5px rgba(163, 48, 42, .18); } }
+
+.rb-launch:focus-visible, .rb-panel button:focus-visible {
+  outline: 3px solid var(--rb-haldi); outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .rb-panel { right: 0; bottom: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; border: 0; }
+  .rb-launch[aria-expanded="true"] { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-panel.open, .rb-dots i, .rb-form .rb-mic.rb-on { animation: none; }
+  .rb-launch, .rb-track, .rb-track::after { transition: none; }
+  .rb-log { scroll-behavior: auto; }
+}
+
+/* Fabrics, drawn in CSS: the product pictures on the shop page and in the chat cards. */
+.fabric-ajrak {
+  background-color: #a3302a;
+  background-image:
+    radial-gradient(circle, #f4efe4 0 2.5px, transparent 3px),
+    radial-gradient(circle, transparent 0 8px, #1e2a5a 8.5px 11px, transparent 11.5px),
+    conic-gradient(from 45deg, #1e2a5a 0 25%, transparent 0 50%, #1e2a5a 0 75%, transparent 0);
+  background-size: 44px 44px, 44px 44px, 22px 22px;
+  background-position: 0 0, 0 0, 11px 11px;
+}
+.fabric-khaddar {
+  background-color: #3a3c43;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .25) 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, rgba(255, 255, 255, .08), transparent 60%);
+}
+.fabric-lawn {
+  background-color: #bfe2cf;
+  background-image:
+    radial-gradient(circle, #fff 0 2px, #1e2a5a 2.5px 5px, transparent 5.5px),
+    radial-gradient(circle, #1e2a5a 0 2px, transparent 2.5px);
+  background-size: 32px 32px, 32px 32px;
+  background-position: 0 0, 16px 16px;
+}
+.fabric-chiffon {
+  background-color: #e8b3ba;
+  background-image:
+    linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, .5) 40%, transparent 58%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .12) 0 2px, transparent 2px 9px);
+}
+.fabric-wool {
+  background-color: #6b1e2a;
+  background-image:
+    linear-gradient(#e9dcc0, #e9dcc0),
+    repeating-linear-gradient(90deg, #d6a02a 0 8px, transparent 8px 16px),
+    linear-gradient(#e9dcc0, #e9dcc0),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 3px);
+  background-size: 100% 3px, 100% 12px, 100% 3px, auto;
+  background-position: 0 calc(100% - 46px), 0 calc(100% - 30px), 0 calc(100% - 24px), 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+}
+
+.fabric-ivory {
+  background-color: #f1eadb;
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 0 5px, #e2d6bd 5.5px 6.5px, transparent 7px),
+    radial-gradient(circle, #e2d6bd 0 1.5px, transparent 2px),
+    linear-gradient(90deg, transparent 46%, #e2d6bd 46% 54%, transparent 54%);
+  background-size: 28px 28px, 14px 14px, 100% 100%;
+  background-repeat: repeat, repeat, no-repeat;
+}
+.fabric-stripe {
+  background-color: #f7f8fc;
+  background-image:
+    repeating-linear-gradient(90deg, #1e2a5a 0 6px, transparent 6px 12px, #7d8bc0 12px 14px, transparent 14px 30px);
+}
+.fabric-haldi {
+  background-color: #d6a02a;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .14) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(120, 70, 0, .18) 0 1px, transparent 1px 7px);
+}
+.fabric-coral {
+  background-color: #e8806a;
+  background-image:
+    radial-gradient(circle, #fff 0 2px, transparent 2.5px),
+    radial-gradient(circle, rgba(255, 255, 255, .85) 0 4px, transparent 4.5px),
+    radial-gradient(circle, rgba(255, 255, 255, .85) 0 4px, transparent 4.5px);
+  background-size: 36px 36px;
+  background-position: 0 0, 7px 0, -7px 0;
+}
+.fabric-white {
+  background-color: #fbfbf8;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(30, 42, 90, .05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(30, 42, 90, .04) 0 1px, transparent 1px 4px);
+  box-shadow: inset 0 0 0 1px #e4e6ee;
+}
+.fabric-phulkari {
+  background-color: #b3262c;
+  background-image:
+    linear-gradient(45deg, transparent 38%, #f1b22a 38% 62%, transparent 62%),
+    linear-gradient(-45deg, transparent 38%, #f1b22a 38% 62%, transparent 62%),
+    radial-gradient(circle, #f6d88c 0 1.5px, transparent 2px);
+  background-size: 24px 24px, 24px 24px, 12px 12px;
+}
+.fabric-emerald {
+  background-color: #166049;
+  background-image:
+    linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, .16) 45%, transparent 62%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 5px);
+}
+.fabric-black {
+  background-color: #23242a;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 6px);
+}
+.fabric-camel {
+  background-color: #b8895a;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .1) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(80, 45, 10, .2) 0 1px, transparent 1px 4px);
+}
+.fabric-gota {
+  background-color: #e0a21f;
+  background-image:
+    linear-gradient(#c9302c, #c9302c),
+    repeating-linear-gradient(90deg, #f6e1a0 0 6px, transparent 6px 12px),
+    radial-gradient(circle, rgba(255, 255, 255, .55) 0 2px, transparent 2.5px);
+  background-size: 100% 6px, 100% 6px, 18px 18px;
+  background-position: 0 calc(100% - 22px), 0 calc(100% - 14px), 0 0;
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+.fabric-peach {
+  background-color: #f3c3a6;
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 0 4px, #fff6ef 4.5px 5.5px, transparent 6px),
+    radial-gradient(circle, #fff6ef 0 1.2px, transparent 1.7px);
+  background-size: 22px 22px, 11px 11px;
+}
+.fabric-velvet {
+  background-color: #1b2347;
+  background-image: radial-gradient(ellipse at 30% 25%, rgba(140, 160, 230, .35), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgba(0, 0, 0, .35), transparent 55%);
+}
+.fabric-lilac {
+  background-color: #cdb9e0;
+  background-image:
+    radial-gradient(circle, #fff 0 2px, #8e6bb3 2.5px 4.5px, transparent 5px),
+    radial-gradient(circle, rgba(142, 107, 179, .6) 0 1.5px, transparent 2px);
+  background-size: 28px 28px, 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+.fabric-sky {
+  background-color: #9cc3e6;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .14) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(30, 60, 110, .12) 0 1px, transparent 1px 4px);
+}
+.fabric-blackgold {
+  background-color: #1d1c22;
+  background-image:
+    linear-gradient(45deg, transparent 44%, #d4a640 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, #d4a640 44% 56%, transparent 56%);
+  background-size: 22px 22px;
+}
+.fabric-gold {
+  background-color: #e4c46e;
+  background-image:
+    linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, .55) 40%, transparent 58%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .15) 0 2px, transparent 2px 9px);
+}
+.fabric-olive {
+  background-color: #6f7442;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .08) 0 1px, transparent 1px 2px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .14) 0 1px, transparent 1px 3px);
+}
+.fabric-greywool {
+  background-color: #8b8d93;
+  background-image:
+    linear-gradient(#2e3038, #2e3038),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .1) 0 1px, transparent 1px 3px);
+  background-size: 100% 5px, auto;
+  background-position: 0 calc(100% - 20px), 0 0;
+  background-repeat: no-repeat, repeat;
+}
