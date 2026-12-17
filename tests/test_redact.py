@@ -19,3 +19,14 @@ def test_cnic_and_codes_are_removed() -> None:
 
 def test_order_numbers_and_phone_digits_stay() -> None:
     assert redact("RB-10421, phone 0300-0000121, last 4 0121").kinds == ()
+
+
+def test_codes_written_as_a_sentence_are_removed() -> None:
+    for msg in ("my OTP is 482913", "pin is 1234", "code hai 5521", "OTP: 482913"):
+        r = redact(msg)
+        assert r.kinds == ("one-time code",), msg
+        assert not any(ch.isdigit() for ch in r.text), msg
+
+
+def test_an_order_code_is_not_a_secret() -> None:
+    assert redact("my order code is 10421").kinds == ()

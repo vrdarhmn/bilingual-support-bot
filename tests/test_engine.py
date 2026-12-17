@@ -1,6 +1,8 @@
 import json
 from typing import Any
 
+import pytest
+
 from support_bot.llm import TurnResult
 from support_bot.store import Store, Usage
 from tests.conftest import collect, reply_text
@@ -183,6 +185,19 @@ async def test_limits(make_engine, store: Store, conv: str) -> None:
     assert store.get_conversation(conv).status == "waiting_agent"  # type: ignore[union-attr]
 
 
+async def test_long_chat_handed_back_reaches_the_bot_again(
+    make_engine, store: Store, conv: str
+) -> None:
+    backend = ScriptedBackend(text("a"), text("back again"))
+    engine = make_engine(backend, max_customer_messages=1)
+    await collect(engine, conv, "hi")
+    await collect(engine, conv, "hi again")  # over the limit: handed to a person
+    engine.agent_returned_to_bot(conv)
+    events = await collect(engine, conv, "thanks, one more question")
+    assert "back again" in reply_text(events)
+    assert store.get_conversation(conv).status == "bot"  # type: ignore[union-attr]
+
+
 async def test_closed_chat(make_engine, store: Store, conv: str) -> None:
     store.set_status(conv, "closed")
     events = await collect(make_engine(ScriptedBackend()), conv, "hi")
@@ -229,3 +244,106 @@ async def test_model_call_is_cancelled_when_the_customer_leaves(
     assert backend.cancelled, "the model call kept running (and billing) after the customer left"
     # the next message is not blocked behind the abandoned one
     assert not engine._lock(conv).locked()
+
+
+async def test_demo_model_takes_the_phone_digits_on_their_own(
+    make_engine, store: Store, conv: str
+) -> None:
+    from support_bot.demo_model import DemoBackend
+
+    engine = make_engine(DemoBackend())
+    await collect(engine, conv, "Mera order kahan hai?")
+    events = await collect(engine, conv, "1874")  # digits but no order number yet
+    assert "order number" in reply_text(events)
+    await collect(engine, conv, "RB-10422")
+    events = await collect(engine, conv, "0222")
+    assert "RB-10422" in reply_text(events)
+    assert store.get_conversation(conv).verified_orders == ["RB-10422"]  # type: ignore[union-attr]
+
+
+# Questions customers asked in testing, and a phrase the demo model's answer must contain.
+DEMO_ANSWERS = [
+    ("Is cash on delivery available for a Rs 30,000 order?", "Rs 25,000"),
+    ("will my parcel come on sunday?", "Sundays"),
+    ("return kitne din mein kar sakte hain?", "7 days"),
+    ("Do you ship to London?", "Pakistan"),
+    ("My payment was deducted but the order failed", "3 working days"),
+    ("hi", "what are you looking for"),
+    ("helo how are u?", "doing well"),
+    ("are you a bot?", "chatbot"),
+    ("salam bhai", "wa alaikum assalam"),
+    ("thanks!", "welcome"),
+    ("What can you do?", "order"),
+    ("Where is my order?", "order number"),
+    # Not in the policies: say so, never quote a section that answers something else.
+    ("give me reviews of your clents and tmhara best selling products konsa hai?", "best sellers"),
+    ("What are your best sellers?", "best sellers"),
+    ("How much does the khaddar kurta cost?", "Rs 3,990"),
+    ("How much is the delivery charge?", "Rs 250"),
+]
+
+
+@pytest.mark.parametrize(("question", "phrase"), DEMO_ANSWERS)
+async def test_demo_model_answers_in_context(
+    make_engine, store: Store, question: str, phrase: str
+) -> None:
+    from support_bot.demo_model import DemoBackend
+
+    engine = make_engine(DemoBackend())
+    events = await collect(engine, store.create_conversation(), question)
+    assert phrase.lower() in reply_text(events).lower()
+
+
+async def test_demo_model_takes_a_whole_phone_number(make_engine, store: Store, conv: str) -> None:
+    from support_bot.demo_model import DemoBackend
+
+    engine = make_engine(DemoBackend())
+    await collect(engine, conv, "Where is my order RB-10422?")
+    events = await collect(engine, conv, "my number is 0300-0000222")
+    assert store.get_conversation(conv).verified_orders == ["RB-10422"]  # type: ignore[union-attr]
+    assert "0300" not in json.dumps(events)  # only the last 4 digits ever reach the tool
+
+
+async def test_demo_model_keeps_the_draft_when_the_customer_says_no(
+    make_engine, store: Store, conv: str
+) -> None:
+    from support_bot.demo_model import DemoBackend
+
+    engine = make_engine(DemoBackend())
+    await collect(engine, conv, "I want to return order RB-10421, phone 0111")
+    events = await collect(engine, conv, "no wait")
+    assert not any(
+        e.get("type") == "tool_result" and e.get("name") == "confirm_return" for e in events
+    )
+
+
+# Follow-ups that only make sense with the question before them, and vague messages the
+# bot should answer with a question of its own. The last reply must contain the phrase.
+DEMO_CHATS = [
+    (["How long does delivery take to Lahore?", "what about Multan?"], "4 to 7"),
+    (["How do I wash lawn?", "and khaddar?"], "by hand"),
+    (["Is delivery free?", "and if my order is Rs 2,000?"], "Rs 250"),
+    (["What are your support hours?", "do you work on Sunday?"], "Monday to Saturday"),
+    (["What is your return policy?", "and when do I get my money back?"], "5 to 7"),
+    (["How do I get a refund for a cash on delivery order?", "how long will it take?"], "5 to 7"),
+    (["What payment methods do you accept?", "is Easypaisa ok?"], "Easypaisa"),
+    (["Do you have shops in Lahore?", "kahin bhi nahi?"], "physical stores"),
+    (["delivery", "how much does it cost?"], "Rs 250"),
+    (["I have a problem"], "What's the problem?"),
+    (["return"], "start a return"),
+    (["payment issue"], "went wrong?"),
+    (["mujhe masla hai"], "Masla kya hai?"),
+]
+
+
+@pytest.mark.parametrize(("messages", "phrase"), DEMO_CHATS)
+async def test_demo_model_answers_follow_ups_in_context(
+    make_engine, store: Store, messages: list[str], phrase: str
+) -> None:
+    from support_bot.demo_model import DemoBackend
+
+    engine = make_engine(DemoBackend())
+    conv = store.create_conversation()
+    for message in messages:
+        events = await collect(engine, conv, message)
+    assert phrase.lower() in reply_text(events).lower()

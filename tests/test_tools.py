@@ -115,7 +115,19 @@ def test_handoff_reason_must_be_known(ctx: ToolContext) -> None:
 
 
 @pytest.mark.parametrize(
-    "text", ["yes", "Yes please", "haan", "ji", "theek hai kar do", "جی ہاں", "ok go ahead"]
+    "text",
+    [
+        "yes",
+        "Yes please",
+        "haan",
+        "ji",
+        "theek hai kar do",
+        "جی ہاں",
+        "ہاں جی کردیں",
+        "ٹھیک ہے",
+        "ok go ahead",
+        "Yes, confirm it.",
+    ],
 )
 def test_clear_yes(text: str) -> None:
     assert is_clear_yes(text)
@@ -132,6 +144,18 @@ def test_clear_yes(text: str) -> None:
         "",
         "yes " + "a" * 100,
         "what is the refund time",
+        # Urdu words that merely contain a yes word
+        "کہاں ہے؟",
+        "جیسے",
+        "وہاں بھیجیں",
+        # questions and conditions are not agreement
+        "is it okay?",
+        "kya yeh sure hai",
+        "okay so where is it",
+        "can you confirm the size first?",
+        "ok but first tell me the refund time",
+        "yes if it is free",
+        "ٹھیک ہے لیکن پہلے بتائیں",
     ],
 )
 def test_not_a_clear_yes(text: str) -> None:

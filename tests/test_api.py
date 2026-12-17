@@ -1,7 +1,6 @@
 import json
 import re
 
-import pytest
 from fastapi.testclient import TestClient
 
 from support_bot.api import create_app
@@ -11,16 +10,7 @@ from support_bot.engine import Engine
 from support_bot.policies import PolicySearch
 from support_bot.shop import OrderBook
 from support_bot.store import Store
-from tests.conftest import TODAY
-
-TOKEN = "test-agent-token"
-
-
-@pytest.fixture
-def client(store: Store, orders: OrderBook, policies: PolicySearch) -> TestClient:
-    settings = Settings(backend="demo", agent_token=TOKEN, rate_limit_per_minute=30)
-    engine = Engine(settings, store, orders, policies, DemoBackend(), clock=lambda: TODAY)
-    return TestClient(create_app(settings, engine))
+from tests.conftest import TOKEN
 
 
 def send(client: TestClient, conv: str, text: str) -> list[dict]:  # type: ignore[type-arg]
@@ -37,12 +27,13 @@ def test_pages_and_health(client: TestClient) -> None:
     assert "widget.js" in client.get("/").text
     assert "agent.js" in client.get("/agent").text
     assert client.get("/healthz").json()["backend"] == "demo"
-    assert client.get("/static/widget.js").status_code == 200
+    widget = client.get("/static/widget.js")
+    assert widget.status_code == 200 and widget.headers["cache-control"] == "no-cache"
 
 
 def test_widget_never_uses_innerhtml(client: TestClient) -> None:
     unsafe = re.compile(r"\.(inner|outer)HTML\b|insertAdjacentHTML|document\.write|eval\(")
-    for path in ("/static/widget.js", "/static/agent.js"):
+    for path in ("/static/widget.js", "/static/agent.js", "/static/shop.js"):
         assert not unsafe.search(client.get(path).text), path
 
 
@@ -149,3 +140,35 @@ def test_rate_limiter_limits_and_forgets_idle_clients() -> None:
     now[0] = 61.0  # a minute later
     assert rl.check("a")  # the window has moved on
     assert set(rl.hits) == {"a"}  # the 500 one-time visitors are forgotten
+
+
+def test_ai_steps_are_streamed_without_phone_digits(client: TestClient) -> None:
+    conv = client.post("/api/conversations").json()["id"]
+    events = send(client, conv, "mera order RB-10422 kahan hai? phone 0222")
+    analysis = next(e for e in events if e["type"] == "analysis")
+    assert analysis["language"] == "roman_ur" and analysis["roman_urdu_words"] >= 2
+    result = next(e for e in events if e["type"] == "tool_result")
+    assert result == {
+        "type": "tool_result",
+        "name": "lookup_order",
+        "ok": True,
+        "summary": "verified RB-10422, status dispatched",
+    }
+    wrong = send(client, conv, "RB-10421 phone 9999")
+    failed = next(e for e in wrong if e["type"] == "tool_result")
+    assert not failed["ok"] and "tries left" in failed["summary"]
+    steps = json.dumps([e for e in events + wrong if e["type"] in ("analysis", "tool_result")])
+    assert "0222" not in steps and "9999" not in steps
+
+
+def test_insights_need_the_token_and_count_the_chats(client: TestClient) -> None:
+    assert client.get("/api/agent/stats").status_code == 401
+    client.post("/api/conversations")  # opened but never used: not counted
+    conv = client.post("/api/conversations").json()["id"]
+    send(client, conv, "RB-10422 0222")
+    send(client, conv, "I want to talk to a person")
+    stats = client.get("/api/agent/stats", headers=AUTH).json()
+    assert stats["conversations"] == 1 and stats["customer_messages"] == 2
+    assert stats["tool_calls"] == {"lookup_order": 1, "handoff_to_human": 1}
+    assert stats["handoff_reasons"] == {"customer_asked": 1}
+    assert stats["languages"] == {"en": 1} and stats["chats_with_verified_order"] == 1

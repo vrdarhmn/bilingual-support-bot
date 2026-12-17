@@ -42,6 +42,8 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 # Reply templates in three languages; Urdu sentences don't split well.
 "src/support_bot/prompts.py" = ["E501"]
 "src/support_bot/demo_model.py" = ["E501"]
+"src/support_bot/demo_chat.py" = ["E501"]
+"src/support_bot/demo_stylist.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"

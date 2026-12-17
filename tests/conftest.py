@@ -3,8 +3,11 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
+from fastapi.testclient import TestClient
 
+from support_bot.api import create_app
 from support_bot.config import Settings
+from support_bot.demo_model import DemoBackend
 from support_bot.engine import Engine
 from support_bot.policies import PolicySearch, load_sections
 from support_bot.shop import OrderBook, load_orders
@@ -12,6 +15,7 @@ from support_bot.store import Store
 from support_bot.tools import ToolContext
 
 TODAY = date(2026, 12, 15)  # a Tuesday
+TOKEN = "test-agent-token"
 
 
 @pytest.fixture
@@ -67,3 +71,10 @@ def reply_text(events: list[dict]) -> str:  # type: ignore[type-arg]
         elif ev["type"] == "text":
             out += ev["text"]
     return out
+
+
+@pytest.fixture
+def client(store: Store, orders: OrderBook, policies: PolicySearch) -> TestClient:
+    settings = Settings(backend="demo", agent_token=TOKEN, rate_limit_per_minute=30)
+    engine = Engine(settings, store, orders, policies, DemoBackend(), clock=lambda: TODAY)
+    return TestClient(create_app(settings, engine))

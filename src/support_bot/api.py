@@ -17,6 +17,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from .catalog import bag_summary, load_catalog
 from .config import Settings, get_settings
 from .demo_model import DemoBackend
 from .engine import Engine
@@ -26,7 +27,8 @@ from .shop import load_orders, today
 from .store import ReturnStatus, Store
 
 GREETING = (
-    "Hi! I'm the Rang Bazaar assistant. Ask me about your order, delivery, returns or sizes.\n"
+    "Hi! I'm Rang Bazaar's stylist. Tell me the occasion, who it's for and your budget, and "
+    "I'll find pieces you'll love. I can also track an order or help with a return.\n"
     "Aap Urdu ya Roman Urdu mein bhi likh sakte hain.\n"
     "آپ اردو میں بھی لکھ سکتے ہیں۔"
 )
@@ -97,6 +99,15 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             allow_headers=["Content-Type"],
         )
 
+    @app.middleware("http")
+    async def revalidate_static(request: Request, call_next: Any) -> Any:
+        # Browsers would otherwise keep an old widget.js after an update. With no-cache
+        # they still keep the file but check it with the server first (a cheap 304).
+        response = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
     static = resources.files("support_bot").joinpath("static")
     app.mount("/static", StaticFiles(directory=str(static)), name="static")
 
@@ -135,6 +146,15 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         return {"status": "ok", "backend": settings.backend}
 
     # customer API --------------------------------------------------------------------
+
+    @app.get("/api/products")
+    def products() -> dict[str, Any]:
+        return {"products": [{**p.card(), "category": p.category} for p in load_catalog()]}
+
+    @app.get("/api/conversations/{conv_id}/bag")
+    def bag(conv_id: str) -> dict[str, Any]:
+        conversation_or_404(conv_id)
+        return bag_summary(store.bag(conv_id))
 
     @app.post("/api/conversations", dependencies=[Depends(rate_limited)])
     def start_conversation() -> dict[str, Any]:
@@ -209,6 +229,10 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         store.set_ticket_status(conv_id, "closed")
         store.add_display(conv_id, "system", "This chat was closed by the support team.")
         return {"status": "closed"}
+
+    @app.get("/api/agent/stats", dependencies=agent)
+    def stats() -> dict[str, Any]:
+        return store.stats()
 
     @app.get("/api/agent/returns", dependencies=agent)
     def list_returns(status: str | None = None) -> list[dict[str, Any]]:

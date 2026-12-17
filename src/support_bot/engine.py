@@ -16,8 +16,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from .catalog import load_catalog
 from .config import Settings
-from .language import Lang, choose_reply_language
+from .language import Lang, choose_reply_language, detect
 from .llm import BackendError, ModelBackend, runnable_tool_calls, sanitize_for_echo
 from .policies import PolicySearch
 from .prompts import CANNED, system_prompt, turn_context
@@ -31,6 +32,10 @@ log = logging.getLogger(__name__)
 Event = dict[str, Any]
 
 TOOL_LABELS: dict[str, str] = {
+    "search_products": "Finding pieces for you",
+    "add_to_bag": "Adding to your bag",
+    "remove_from_bag": "Updating your bag",
+    "view_bag": "Opening your bag",
     "search_policies": "Checking our policies",
     "lookup_order": "Looking up your order",
     "start_return": "Preparing your return",
@@ -94,6 +99,7 @@ class Engine:
         self.store.add_display(conv_id, "customer", cleaned.text)
         if cleaned.kinds:
             yield {"type": "redacted", "kinds": list(cleaned.kinds)}
+        yield _analysis(cleaned.text, lang, previous)
         count = self.store.count_customer_message(conv_id)
 
         if conv.status in ("waiting_agent", "with_agent"):
@@ -135,6 +141,7 @@ class Engine:
         queue: asyncio.Queue[str] = asyncio.Queue()
         reply_parts: list[str] = []
         handed_off = False
+        cards: list[dict[str, Any]] = []
         streamed_any = False
         failure: str | None = None
 
@@ -192,7 +199,16 @@ class Engine:
                 }
                 outcome = run_tool(call["name"], call.get("input"), ctx)
                 results.append(_tool_result(call["id"], outcome.content, outcome.is_error))
+                yield {
+                    "type": "tool_result",
+                    "name": call["name"],
+                    "ok": not outcome.is_error,
+                    "summary": trace_summary(call["name"], outcome.content, outcome.is_error),
+                }
                 handed_off = handed_off or outcome.handoff
+                if card := cards_for(call["name"], outcome.content, outcome.is_error):
+                    cards.append(card)
+                    yield {"type": "cards", **card}
             pending.append({"role": "user", "content": results})
             self.store.append_api_messages(conv_id, pending)
             history, pending = history + pending, []
@@ -217,6 +233,8 @@ class Engine:
             yield {"type": "text", "text": reply}
         if reply:
             self.store.add_display(conv_id, "bot", reply)
+        for card in cards:  # after the words that introduce them, as the chat shows them
+            self.store.add_display(conv_id, "cards", json.dumps(card, ensure_ascii=False))
         if handed_off:
             self.store.add_display(conv_id, "system", "Passed to a person on the support team.")
             yield {"type": "handoff"}
@@ -252,7 +270,83 @@ class Engine:
                 {"role": "assistant", "content": [{"type": "text", "text": "Understood."}]},
             ],
         )
+        # Start the message count again, or a chat that was handed over for being long
+        # would be handed straight back to the inbox on the customer's next message.
+        self.store.reset_customer_messages(conv_id)
         self.store.set_status(conv_id, "bot")
+
+
+def _analysis(text: str, lang: Lang, previous: Lang | None) -> Event:
+    """How the reply language was chosen, for the widget's "Show AI steps" view."""
+    d = detect(text)
+    return {
+        "type": "analysis",
+        "language": lang,
+        "detected": d.lang,
+        "confidence": d.confidence,
+        "roman_urdu_words": d.roman_hits,
+        "english_words": d.english_hits,
+        # True when the message carried too little signal and the chat's language was kept.
+        "kept_previous": previous is not None
+        and lang == previous
+        and (lang != d.lang or (d.lang != "ur" and d.confidence < 0.6)),
+    }
+
+
+def cards_for(name: str, content: str, is_error: bool) -> dict[str, Any] | None:
+    """What the chat should draw for a stylist tool's result: product cards or the bag."""
+    if name not in ("search_products", "add_to_bag", "remove_from_bag", "view_bag"):
+        return None
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return None
+    if is_error:
+        # "Which size?": show that piece again, so the customer can tap one.
+        if name == "add_to_bag" and data.get("error") in ("size_needed", "size_out_of_stock"):
+            product = next((p for p in load_catalog() if p.name == data.get("product")), None)
+            if product is not None:
+                return {"kind": "products", "items": [product.card()]}
+        return None
+    if name == "search_products":
+        items = data.get("results") or []
+        return {"kind": "products", "items": items} if items else None
+    bag = data.get("bag")
+    return {"kind": "bag", **bag} if isinstance(bag, dict) else None
+
+
+def trace_summary(name: str, content: str, is_error: bool) -> str:
+    """A short, customer-safe line about a tool's outcome. Never phone digits."""
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return "error" if is_error else "done"
+    if not isinstance(data, dict):
+        return "done"
+    if is_error:
+        left = data.get("attempts_left")
+        code = str(data.get("error", "error")).replace("_", " ")
+        return f"{code} ({left} tries left)" if left is not None else code
+    if name == "search_products":
+        ids = [r.get("id", "?") for r in data.get("results", [])]
+        wish = ", ".join(f"{k} {v}" for k, v in (data.get("understood") or {}).items())
+        found = "found " + ", ".join(ids) if ids else "nothing matched"
+        return f"{found} (understood: {wish})" if wish else found
+    if name in ("add_to_bag", "remove_from_bag", "view_bag"):
+        bag = data.get("bag") or {}
+        return f"bag has {bag.get('count', 0)} item(s), total Rs {bag.get('total', 0):,}"
+    if name == "search_policies":
+        ids = [r.get("id", "?") for r in data.get("results", [])]
+        return "found " + ", ".join(ids) if ids else "nothing matched"
+    if name == "lookup_order":
+        return f"verified {data.get('order_id')}, status {data.get('status')}"
+    if name == "start_return":
+        return f"drafted {data.get('return_id')}, waiting for the customer's yes"
+    if name == "confirm_return":
+        return f"submitted {data.get('return_id')} for approval"
+    if name == "handoff_to_human":
+        return f"opened ticket #{data.get('ticket')}"
+    return "done"
 
 
 def _as_lang(value: str | None) -> Lang | None:

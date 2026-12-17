@@ -3,30 +3,265 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rang Bazaar · demo shop</title>
-  <link rel="stylesheet" href="/static/shop.css">
+  <title>Rang Bazaar: shop with a stylist</title>
+  <meta name="description" content="Hand-loomed khaddar, lawn and block-printed dupattas from Sindh and Punjab. Free delivery across Pakistan on orders over Rs 3,000.">
   <link rel="stylesheet" href="/static/widget.css">
+  <link rel="stylesheet" href="/static/shop.css">
 </head>
 <body>
+  <a class="skip" href="#shop">Skip to products</a>
+  <div class="announce" role="note">
+    <p>Free delivery on orders over Rs 3,000</p>
+    <p>Cash on delivery up to Rs 25,000</p>
+    <p>7-day returns on unworn items</p>
+  </div>
+
   <header class="shop-header">
-    <span class="logo">Rang Bazaar</span>
-    <nav><a href="#">Lawn</a><a href="#">Khaddar</a><a href="#">Dupattas</a><a href="#">Sale</a></nav>
+    <a class="logo" href="/"><span>Rang Bazaar</span><span class="logo-ur" lang="ur" dir="rtl">رنگ بازار</span></a>
+    <nav aria-label="Shop">
+      <a href="#shop" data-filter="all">Shop all</a>
+      <a href="#shop" data-filter="kurtas">Kurtas</a>
+      <a href="#shop" data-filter="dupattas">Dupattas &amp; shawls</a>
+      <a href="#shop" data-filter="men">Men</a>
+      <a href="#shop" data-filter="sale" class="nav-sale">Sale</a>
+    </nav>
+    <div class="tools">
+      <label class="search">
+        <span class="visually-hidden">Search products</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="search" type="search" placeholder="Search products" autocomplete="off">
+      </label>
+      <button class="icon-btn" type="button" data-say="Where is my order?">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>
+        <span>Track order</span>
+      </button>
+      <button class="icon-btn bag" type="button" id="bag" aria-live="polite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+        <span>Bag</span><b id="bag-count">0</b>
+      </button>
+    </div>
   </header>
-  <main class="shop-main">
+
+  <main>
     <section class="hero">
-      <h1>Winter khaddar is here</h1>
-      <p>Free delivery across Pakistan on orders of Rs 3,000 or more.</p>
-      <p class="demo-note">This is a demo shop for a support chatbot. Nothing here is for sale.
-        Try the chat in the corner in English, Urdu or Roman Urdu. Demo orders: RB-10421 with
-        phone digits 0121, RB-10422 with 0222, RB-10427 with 0727.</p>
+      <div class="hero-copy">
+        <h1>Tell us the occasion. We'll find the outfit.</h1>
+        <p class="lede">Our stylist knows every kurta, dupatta and shawl in the shop. Say what it's for, who it's for and your budget, in English, اردو or Roman Urdu.</p>
+        <form class="ask" id="ask">
+          <label class="visually-hidden" for="ask-text">What are you shopping for?</label>
+          <input id="ask-text" type="text" dir="auto" autocomplete="off" maxlength="300" placeholder="I need a mehndi outfit under Rs 6,000">
+          <button class="btn" type="submit">Ask the stylist</button>
+        </form>
+        <div class="ask-ideas" aria-label="Ideas to try">
+          <button type="button" data-say="Eid gift for my mother under Rs 5,000">Eid gift for my mother</button>
+          <button type="button" data-say="Something warm for a trip to Murree">Something warm for Murree</button>
+          <button type="button" data-say="Shaadi ke liye kurta chahiye, size M" dir="auto">Shaadi ke liye kurta, size M</button>
+          <button type="button" data-say="Mera order kahan hai?">Track my order</button>
+        </div>
+      </div>
+      <div class="hero-cloth fabric-ajrak" role="img" aria-label="Ajrak block-printed cloth in indigo and madder red">
+        <button class="tag" type="button" data-say="Tell me about the Ajrak shawl">Ajrak shawl, Rs 5,290</button>
+      </div>
     </section>
-    <section class="grid">
-      <article><div class="swatch s1"></div><h2>Khaddar kurta, charcoal</h2><p>Rs 3,990</p></article>
-      <article><div class="swatch s2"></div><h2>Lawn kurta, mint block print</h2><p>Rs 2,450</p></article>
-      <article><div class="swatch s3"></div><h2>Chiffon dupatta, rose</h2><p>Rs 1,290</p></article>
-      <article><div class="swatch s4"></div><h2>Wool shawl, maroon</h2><p>Rs 4,590</p></article>
+
+    <ul class="promises" aria-label="Shopping with us">
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>
+        <p><b>Delivery in 2 to 4 days</b> in Karachi, Lahore and Islamabad, free over Rs 3,000</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>
+        <p><b>7-day returns</b> on unworn items with tags, and one free size exchange</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+        <p><b>Cash on delivery</b> up to Rs 25,000, or pay by card, JazzCash or Easypaisa</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg>
+        <p><b>Help in your language</b> in English, اردو or Roman Urdu, any time</p>
+      </li>
+    </ul>
+
+    <section id="shop" class="shop" aria-labelledby="shop-title">
+      <div class="shop-head">
+        <h2 id="shop-title">The shop</h2>
+        <div class="chips" role="group" aria-label="Show">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="kurtas" aria-pressed="false">Kurtas &amp; sets</button>
+          <button type="button" data-filter="dupattas" aria-pressed="false">Dupattas &amp; shawls</button>
+          <button type="button" data-filter="men" aria-pressed="false">Men</button>
+          <button type="button" data-filter="sale" aria-pressed="false">Sale</button>
+        </div>
+      </div>
+      <div class="grid" id="grid">
+        <article data-kind="kurtas">
+          <div class="cloth fabric-khaddar" role="img" aria-label="Charcoal khaddar weave"><span class="badge">New</span></div>
+          <h3>Khaddar kurta, charcoal</h3><p class="fabric">Hand-loomed cotton</p>
+          <p class="price">Rs 3,990</p>
+          <button class="add" type="button">Add to bag</button>
+        </article>
+        <article data-kind="kurtas">
+          <div class="cloth fabric-lawn" role="img" aria-label="Mint lawn with an indigo block print"></div>
+          <h3>Lawn kurta, mint block print</h3><p class="fabric">Lawn cotton</p>
+          <p class="price">Rs 2,450</p>
+          <button class="add" type="button">Add to bag</button>
+        </article>
+        <article data-kind="dupattas">
+          <div class="cloth fabric-chiffon" role="img" aria-label="Rose chiffon"></div>
+          <h3>Chiffon dupatta, rose</h3><p class="fabric">Silk chiffon</p>
+          <p class="price">Rs 1,290</p>
+          <button class="add" type="button">Add to bag</button>
+        </article>
+        <article data-kind="dupattas">
+          <div class="cloth fabric-wool" role="img" aria-label="Maroon wool with a woven border"><span class="badge">New</span></div>
+          <h3>Wool shawl, maroon</h3><p class="fabric">Pure wool, woven border</p>
+          <p class="price">Rs 4,590</p>
+          <button class="add" type="button">Add to bag</button>
+        </article>
+        <article data-kind="kurtas">
+          <div class="cloth fabric-ivory" role="img" aria-label="Ivory cotton with tone-on-tone embroidery"></div>
+          <h3>Embroidered kurta, ivory</h3><p class="fabric">Cotton, hand embroidery</p>
+          <p class="price">Rs 5,490</p>
+          <button class="add" type="button">Add to bag</button>
+        </article>
+        <article data-kind="kurtas">
+          <div class="cloth fabric-stripe" role="img" aria-label="White lawn with indigo stripes"></div>
+          <h3>Lawn kurta, indigo stripe</h3><p class="fabric">Lawn cotton</p>
+          <p class="price">Rs 2,290</p>
+          <button class="add" type="button">Add to bag</button>
+        </article>
+        <article data-kind="kurtas sale">
+          <div class="cloth fabric-haldi" role="img" aria-label="Mustard yellow cotton"><span class="badge badge-sale">Sale</span></div>
+          <h3>Cotton kurta, mustard</h3><p class="fabric">Cotton slub</p>
+          <p class="price"><s>Rs 2,490</s> Rs 1,490</p>
+          <button class="add" type="button">Add to bag</button>
+        </article>
+        <article data-kind="kurtas sale">
+          <div class="cloth fabric-coral" role="img" aria-label="Coral lawn with a white floral print"><span class="badge badge-sale">Final sale</span></div>
+          <h3>Lawn kurta, coral</h3><p class="fabric">Lawn cotton</p>
+          <p class="price"><s>Rs 1,990</s> Rs 990</p>
+          <button class="add" type="button">Add to bag</button>
+        </article>
+      </div>
+      <p class="empty" id="empty" hidden>Nothing matches that search. Try “lawn”, “shawl” or “kurta”.</p>
+    </section>
+
+    <section id="try" class="try" aria-labelledby="try-title">
+      <div class="try-intro">
+        <h2 id="try-title">Try the stylist</h2>
+        <p>Rang Bazaar is a made-up shop. Its assistant is the real project: a Python chatbot
+          that shops with you in English, Urdu and Roman Urdu. It suggests products as cards,
+          narrows them down when you say “cheaper” or “in green?”, compares two, fills your bag,
+          tracks orders once you prove they're yours, and passes the chat to a person when it should.</p>
+        <p>Pick a conversation to send it, or type or speak your own. Under each message the chat shows its AI steps: the language it chose and why, anything it removed, and every tool it used. The switch at the top of the chat turns them off.</p>
+      </div>
+
+      <ul class="scenarios">
+        <li>
+          <h3>Find an outfit</h3>
+          <q dir="auto">I need a mehndi outfit under Rs 6,000</q>
+          <button type="button" data-say="I need a mehndi outfit under Rs 6,000">Send this</button>
+        </li>
+        <li>
+          <h3>Narrow it down</h3>
+          <q dir="auto">Something cheaper</q>
+          <button type="button" data-say="Something cheaper">Send this</button>
+        </li>
+        <li>
+          <h3>Compare two picks</h3>
+          <q dir="auto">Compare the first two</q>
+          <button type="button" data-say="Compare the first two">Send this</button>
+        </li>
+        <li>
+          <h3>Shop in Roman Urdu</h3>
+          <q dir="auto">Ammi ke liye Eid ka tohfa, 5000 tak</q>
+          <button type="button" data-say="Ammi ke liye Eid ka tohfa, 5000 tak">Send this</button>
+        </li>
+        <li>
+          <h3>Track a parcel</h3>
+          <q dir="auto">Where is my order RB-10422? Phone ends 0222</q>
+          <button type="button" data-say="Where is my order RB-10422? Phone ends 0222">Send this</button>
+        </li>
+        <li>
+          <h3>A late parcel, in Roman Urdu</h3>
+          <q dir="auto">mera parcel abhi tak nahi aaya, order RB-10427 phone 0727</q>
+          <button type="button" data-say="mera parcel abhi tak nahi aaya, order RB-10427 phone 0727">Send this</button>
+        </li>
+        <li>
+          <h3>A policy question, in Urdu</h3>
+          <q dir="auto" lang="ur">واپسی کی پالیسی کیا ہے؟</q>
+          <button type="button" data-say="واپسی کی پالیسی کیا ہے؟">Send this</button>
+        </li>
+        <li>
+          <h3>Return an item</h3>
+          <q dir="auto">I want to return the lawn kurta from RB-10421, phone 0121. It's too big.</q>
+          <button type="button" data-say="I want to return the lawn kurta from RB-10421, phone 0121. It's too big.">Send this</button>
+        </li>
+        <li>
+          <h3>Someone else's order</h3>
+          <q dir="auto">Order RB-10421, phone 9999</q>
+          <button type="button" data-say="Order RB-10421, phone 9999">Send this</button>
+        </li>
+        <li>
+          <h3>A pasted card number</h3>
+          <q dir="auto">Can I pay with my card 4242 4242 4242 4242?</q>
+          <button type="button" data-say="Can I pay with my card 4242 4242 4242 4242?">Send this</button>
+        </li>
+      </ul>
+
+      <div class="pipeline">
+        <h3>What happens to a message</h3>
+        <ol>
+          <li><b>Sensitive numbers are removed.</b> Card numbers, CNICs and one-time codes are taken out before anything is saved or sent to the model.</li>
+          <li><b>The reply language is chosen.</b> A word-count detector tells English, Urdu and Roman Urdu apart, and keeps the chat's language for short replies like “ok”.</li>
+          <li><b>The model reads the chat.</b> Claude, or an offline stand-in in this demo, decides what to say and which tools to use: search the catalogue, change the bag, look up an order or a policy.</li>
+          <li><b>Python enforces the rules.</b> Products, prices and stock come only from the catalogue, sizes are checked before anything goes in the bag, order lookups need the phone's last 4 digits, and return rules are computed in code.</li>
+          <li><b>The reply streams back, or a person takes over.</b> Cancellations, complaints and late parcels open a ticket in the support inbox.</li>
+        </ol>
+        <p class="inbox-note">See the other side of a handover in the <a href="/agent" target="_blank">support inbox</a>. Its token is <code>demo-token</code>.</p>
+      </div>
     </section>
   </main>
+
+  <footer class="shop-footer">
+    <div class="footer-cols">
+      <div class="footer-brand">
+        <a class="logo" href="/"><span>Rang Bazaar</span><span class="logo-ur" lang="ur" dir="rtl">رنگ بازار</span></a>
+        <p>Cloth from the looms and block printers of Sindh and Punjab, cut and stitched in Lahore.</p>
+      </div>
+      <nav aria-label="Shop links">
+        <h2>Shop</h2>
+        <a href="#shop" data-filter="kurtas">Kurtas</a>
+        <a href="#shop" data-filter="dupattas">Dupattas &amp; shawls</a>
+        <a href="#shop" data-filter="sale">Sale</a>
+      </nav>
+      <nav aria-label="Help">
+        <h2>Help</h2>
+        <button type="button" data-say="How long does delivery take?">Delivery times</button>
+        <button type="button" data-say="What is your return policy?">Returns</button>
+        <button type="button" data-say="How do size exchanges work?">Size exchanges</button>
+        <button type="button" data-say="Do you have a size guide?">Size guide</button>
+        <button type="button" data-say="Where is my order?">Track an order</button>
+      </nav>
+      <div>
+        <h2>Talk to us</h2>
+        <p>Our team replies 10 am to 8 pm, Monday to Saturday. The assistant answers at any time.</p>
+        <button class="btn btn-small" type="button" data-open>Start a chat</button>
+      </div>
+    </div>
+    <div class="footer-base">
+      <ul class="pay" aria-label="Ways to pay">
+        <li>Cash on delivery</li><li>Visa</li><li>Mastercard</li><li>JazzCash</li><li>Easypaisa</li><li>Bank transfer</li>
+      </ul>
+      <p>Rang Bazaar, its orders and its customers are fictional. Built with Python, FastAPI and Claude.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script>window.RB_SHOW_STEPS = true;</script>
   <script src="/static/widget.js" defer></script>
+  <script src="/static/shop.js" defer></script>
 </body>
 </html>
