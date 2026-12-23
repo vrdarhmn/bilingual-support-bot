@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     agent_token: str = ""  # empty disables the agent inbox
     allowed_origins: list[str] = []
     rate_limit_per_minute: int = 20
+    # Behind a reverse proxy or load balancer every request comes from the proxy's address,
+    # so all customers would share one rate-limit bucket. List the proxy addresses (comma
+    # separated IPs or CIDRs, or "*" when only the proxy can reach the bot) and `sbot serve`
+    # takes the customer's address from X-Forwarded-For. Empty trusts only 127.0.0.1.
+    forwarded_allow_ips: str = ""
 
 
 def get_settings() -> Settings:
