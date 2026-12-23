@@ -1,7 +1,6 @@
 import json
 import re
 
-import pytest
 from fastapi.testclient import TestClient
 
 from support_bot.api import create_app
@@ -11,16 +10,7 @@ from support_bot.engine import Engine
 from support_bot.policies import PolicySearch
 from support_bot.shop import OrderBook
 from support_bot.store import Store
-from tests.conftest import TODAY
-
-TOKEN = "test-agent-token"
-
-
-@pytest.fixture
-def client(store: Store, orders: OrderBook, policies: PolicySearch) -> TestClient:
-    settings = Settings(backend="demo", agent_token=TOKEN, rate_limit_per_minute=30)
-    engine = Engine(settings, store, orders, policies, DemoBackend(), clock=lambda: TODAY)
-    return TestClient(create_app(settings, engine))
+from tests.conftest import TOKEN
 
 
 def send(client: TestClient, conv: str, text: str) -> list[dict]:  # type: ignore[type-arg]
@@ -37,12 +27,13 @@ def test_pages_and_health(client: TestClient) -> None:
     assert "widget.js" in client.get("/").text
     assert "agent.js" in client.get("/agent").text
     assert client.get("/healthz").json()["backend"] == "demo"
-    assert client.get("/static/widget.js").status_code == 200
+    widget = client.get("/static/widget.js")
+    assert widget.status_code == 200 and widget.headers["cache-control"] == "no-cache"
 
 
 def test_widget_never_uses_innerhtml(client: TestClient) -> None:
     unsafe = re.compile(r"\.(inner|outer)HTML\b|insertAdjacentHTML|document\.write|eval\(")
-    for path in ("/static/widget.js", "/static/agent.js"):
+    for path in ("/static/widget.js", "/static/agent.js", "/static/shop.js"):
         assert not unsafe.search(client.get(path).text), path
 
 
@@ -134,3 +125,88 @@ def test_message_size_is_bounded(client: TestClient) -> None:
     conv = client.post("/api/conversations").json()["id"]
     r = client.post(f"/api/conversations/{conv}/messages", json={"text": "x" * 5000})
     assert r.status_code == 422
+
+
+def test_rate_limiter_limits_and_forgets_idle_clients() -> None:
+    from support_bot.api import RateLimiter
+
+    now = [0.0]
+    rl = RateLimiter(2, clock=lambda: now[0])
+    assert rl.check("a") and rl.check("a")
+    assert not rl.check("a")  # third hit inside the minute is refused
+    for i in range(500):
+        rl.check(f"visitor-{i}")
+    assert len(rl.hits) == 501
+    now[0] = 61.0  # a minute later
+    assert rl.check("a")  # the window has moved on
+    assert set(rl.hits) == {"a"}  # the 500 one-time visitors are forgotten
+
+
+def test_ai_steps_are_streamed_without_phone_digits(client: TestClient) -> None:
+    conv = client.post("/api/conversations").json()["id"]
+    events = send(client, conv, "mera order RB-10422 kahan hai? phone 0222")
+    analysis = next(e for e in events if e["type"] == "analysis")
+    assert analysis["language"] == "roman_ur" and analysis["roman_urdu_words"] >= 2
+    result = next(e for e in events if e["type"] == "tool_result")
+    assert result == {
+        "type": "tool_result",
+        "name": "lookup_order",
+        "ok": True,
+        "summary": "verified RB-10422, status dispatched",
+    }
+    wrong = send(client, conv, "RB-10421 phone 9999")
+    failed = next(e for e in wrong if e["type"] == "tool_result")
+    assert not failed["ok"] and "tries left" in failed["summary"]
+    steps = json.dumps([e for e in events + wrong if e["type"] in ("analysis", "tool_result")])
+    assert "0222" not in steps and "9999" not in steps
+
+
+def test_insights_need_the_token_and_count_the_chats(client: TestClient) -> None:
+    assert client.get("/api/agent/stats").status_code == 401
+    client.post("/api/conversations")  # opened but never used: not counted
+    conv = client.post("/api/conversations").json()["id"]
+    send(client, conv, "RB-10422 0222")
+    send(client, conv, "I want to talk to a person")
+    stats = client.get("/api/agent/stats", headers=AUTH).json()
+    assert stats["conversations"] == 1 and stats["customer_messages"] == 2
+    assert stats["tool_calls"] == {"lookup_order": 1, "handoff_to_human": 1}
+    assert stats["handoff_reasons"] == {"customer_asked": 1}
+    assert stats["languages"] == {"en": 1} and stats["chats_with_verified_order"] == 1
+
+
+def test_rate_limit_is_per_customer_behind_a_trusted_proxy(
+    store: Store, orders: OrderBook, policies: PolicySearch
+) -> None:
+    """What `sbot serve` sets up: uvicorn's proxy middleware trusting the proxy's address."""
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    settings = Settings(backend="demo", rate_limit_per_minute=1)
+    engine = Engine(settings, store, orders, policies, DemoBackend())
+    app = ProxyHeadersMiddleware(create_app(settings, engine), trusted_hosts="testclient")
+    c = TestClient(app)  # type: ignore[arg-type]
+
+    def start(customer: str) -> int:
+        return c.post("/api/conversations", headers={"X-Forwarded-For": customer}).status_code
+
+    assert start("203.0.113.7") == 200
+    assert start("198.51.100.4") == 200  # another customer, own bucket
+    assert start("203.0.113.7") == 429  # the first customer is over the limit
+
+
+def test_serve_passes_trusted_proxies_to_uvicorn(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import uvicorn
+
+    from support_bot import cli
+
+    seen: dict[str, object] = {}
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kw: seen.update(kw))
+    monkeypatch.setenv("SB_BACKEND", "demo")  # serve() sets it; this restores it afterwards
+    monkeypatch.setenv("SB_DB_PATH", str(tmp_path / "bot.db"))
+    monkeypatch.setenv("SB_FORWARDED_ALLOW_IPS", "10.0.0.0/8")
+    cli.serve(host="0.0.0.0", port=8000, backend="demo")
+    assert seen["proxy_headers"] is True
+    assert seen["forwarded_allow_ips"] == "10.0.0.0/8"
+
+    monkeypatch.setenv("SB_FORWARDED_ALLOW_IPS", "")
+    cli.serve(host="0.0.0.0", port=8000, backend="demo")
+    assert seen["forwarded_allow_ips"] is None  # uvicorn's own default (127.0.0.1)

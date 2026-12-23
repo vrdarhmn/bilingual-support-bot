@@ -33,7 +33,14 @@ def serve(
     from .api import create_app
 
     settings = _settings(backend)
-    uvicorn.run(create_app(settings), host=host, port=port)
+    uvicorn.run(
+        create_app(settings),
+        host=host,
+        port=port,
+        proxy_headers=True,
+        # None keeps uvicorn's default: its FORWARDED_ALLOW_IPS variable, else 127.0.0.1.
+        forwarded_allow_ips=settings.forwarded_allow_ips or None,
+    )
 
 
 @app.command()

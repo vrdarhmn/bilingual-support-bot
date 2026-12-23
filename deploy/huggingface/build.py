@@ -27,7 +27,7 @@ def build(out: Path) -> None:
         shutil.copy(HERE / name, out / name)
     shutil.copy(HERE / "SPACE_README.md", out / "README.md")
     static = SRC / "support_bot" / "static"
-    for name in ("shop.css", "widget.css", "agent.css", "widget.js", "agent.js"):
+    for name in ("shop.css", "widget.css", "agent.css", "widget.js", "agent.js", "shop.js"):
         shutil.copy(static / name, out / "static" / name)
     bundle = {
         str(p.relative_to(SRC)): p.read_text("utf-8")

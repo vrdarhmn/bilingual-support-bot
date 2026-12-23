@@ -9,6 +9,16 @@ description = "A customer support chatbot for an online shop that speaks English
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
+classifiers = [
+    "Framework :: FastAPI",
+    "Natural Language :: English",
+    "Natural Language :: Urdu",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
 dependencies = [
     "anthropic>=2.20",
     "fastapi>=0.115",
@@ -42,6 +52,8 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 # Reply templates in three languages; Urdu sentences don't split well.
 "src/support_bot/prompts.py" = ["E501"]
 "src/support_bot/demo_model.py" = ["E501"]
+"src/support_bot/demo_chat.py" = ["E501"]
+"src/support_bot/demo_stylist.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -53,3 +65,4 @@ files = ["src"]
 pythonpath = ["src", "."]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

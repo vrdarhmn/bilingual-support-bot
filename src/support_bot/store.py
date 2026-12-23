@@ -22,7 +22,8 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 ConvStatus = Literal["bot", "waiting_agent", "with_agent", "closed"]
-Sender = Literal["customer", "bot", "agent", "system"]
+# "cards" holds the JSON of product or bag cards the stylist showed, to draw them again.
+Sender = Literal["customer", "bot", "agent", "system", "cards"]
 ReturnStatus = Literal["draft", "pending", "approved", "rejected", "cancelled"]
 
 SCHEMA = """
@@ -64,6 +65,13 @@ CREATE TABLE IF NOT EXISTS tickets (
     language TEXT,
     status TEXT NOT NULL DEFAULT 'open',
     created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS bag_items (
+    conv_id TEXT NOT NULL REFERENCES conversations(id),
+    product_id TEXT NOT NULL,
+    size TEXT NOT NULL,
+    qty INTEGER NOT NULL,
+    PRIMARY KEY (conv_id, product_id, size)
 );
 CREATE TABLE IF NOT EXISTS returns (
     id TEXT PRIMARY KEY,
@@ -197,6 +205,9 @@ class Store:
             ).fetchone()
         return int(row[0])
 
+    def reset_customer_messages(self, conv_id: str) -> None:
+        self._update(conv_id, customer_messages=0)
+
     def add_usage(self, conv_id: str, usage: Usage) -> None:
         with self._tx() as db:
             db.execute(
@@ -273,6 +284,32 @@ class Store:
                 (conv_id,),
             ).fetchone()
         return (int(row["id"]), str(row["text"])) if row else None
+
+    # the shopping bag ------------------------------------------------------------------
+
+    def bag(self, conv_id: str) -> list[tuple[str, str, int]]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT product_id, size, qty FROM bag_items WHERE conv_id = ? ORDER BY rowid",
+                (conv_id,),
+            ).fetchall()
+        return [(r["product_id"], r["size"], int(r["qty"])) for r in rows]
+
+    def bag_add(self, conv_id: str, product_id: str, size: str, qty: int) -> None:
+        with self._tx() as db:
+            db.execute(
+                "INSERT INTO bag_items (conv_id, product_id, size, qty) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT (conv_id, product_id, size) DO UPDATE SET qty = MIN(qty + ?, 5)",
+                (conv_id, product_id, size, qty, qty),
+            )
+
+    def bag_remove(self, conv_id: str, product_id: str) -> int:
+        with self._tx() as db:
+            cur = db.execute(
+                "DELETE FROM bag_items WHERE conv_id = ? AND product_id = ?",
+                (conv_id, product_id),
+            )
+            return cur.rowcount
 
     # tickets -------------------------------------------------------------------------
 
@@ -356,6 +393,58 @@ class Store:
         with self._lock:
             rows = self._db.execute(sql + " ORDER BY created_at DESC", args).fetchall()
         return [dict(r) for r in rows]
+
+    # insights --------------------------------------------------------------------------
+
+    def stats(self) -> dict[str, Any]:
+        """Totals for the inbox's Insights page. Counts only, no message text."""
+
+        def grouped(sql: str) -> dict[str, int]:
+            rows = self._db.execute(sql).fetchall()
+            return {str(r[0]): int(r[1]) for r in rows}
+
+        with self._lock:
+            totals = self._db.execute(
+                "SELECT COUNT(*), COALESCE(SUM(customer_messages), 0), "
+                "COALESCE(SUM(failed_verifications), 0), COALESCE(SUM(cost_usd), 0), "
+                "COALESCE(SUM(CASE WHEN verified_orders != '[]' THEN 1 ELSE 0 END), 0) "
+                # A chat counts once the customer has written something.
+                "FROM conversations WHERE customer_messages > 0"
+            ).fetchone()
+            languages = grouped(
+                "SELECT language, COUNT(*) FROM conversations WHERE language IS NOT NULL "
+                "GROUP BY language ORDER BY 2 DESC"
+            )
+            statuses = grouped(
+                "SELECT status, COUNT(*) FROM conversations WHERE customer_messages > 0 "
+                "GROUP BY status"
+            )
+            handoffs = grouped(
+                "SELECT reason, COUNT(*) FROM tickets GROUP BY reason ORDER BY 2 DESC"
+            )
+            returns = grouped("SELECT status, COUNT(*) FROM returns GROUP BY status")
+            calls = self._db.execute(
+                "SELECT content FROM api_messages WHERE role = 'assistant' "
+                "AND content LIKE '%tool_use%'"
+            ).fetchall()
+        tools: dict[str, int] = {}
+        for (content,) in calls:
+            for block in json.loads(content):
+                if block.get("type") == "tool_use":
+                    tools[block["name"]] = tools.get(block["name"], 0) + 1
+        return {
+            "conversations": int(totals[0]),
+            "customer_messages": int(totals[1]),
+            "failed_verifications": int(totals[2]),
+            "cost_usd": round(float(totals[3]), 5),
+            "chats_with_verified_order": int(totals[4]),
+            "handed_to_person": sum(handoffs.values()),
+            "languages": languages,
+            "statuses": statuses,
+            "handoff_reasons": handoffs,
+            "returns": returns,
+            "tool_calls": dict(sorted(tools.items(), key=lambda kv: -kv[1])),
+        }
 
     def returns_for(self, order_id: str) -> list[dict[str, Any]]:
         with self._lock:
