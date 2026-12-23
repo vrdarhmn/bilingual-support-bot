@@ -17,6 +17,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import __version__
 from .catalog import bag_summary, load_catalog
 from .config import Settings, get_settings
 from .demo_model import DemoBackend
@@ -89,7 +90,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     store = engine.store
     limiter = RateLimiter(settings.rate_limit_per_minute)
 
-    app = FastAPI(title=f"{settings.shop_name} support bot", version="0.1.0")
+    app = FastAPI(title=f"{settings.shop_name} support bot", version=__version__)
     app.state.engine = engine
     if settings.allowed_origins:
         app.add_middleware(

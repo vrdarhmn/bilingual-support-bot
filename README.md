@@ -218,6 +218,7 @@ Settings come from environment variables starting with `SB_` (see `.env.example`
 | `SB_AGENT_TOKEN` | empty | Turns on the support inbox |
 | `SB_ALLOWED_ORIGINS` | `[]` | Sites allowed to embed the widget |
 | `SB_RATE_LIMIT_PER_MINUTE` | `20` | Messages per minute per address |
+| `SB_FORWARDED_ALLOW_IPS` | empty | Proxy addresses to trust for `X-Forwarded-For`; set it behind a load balancer, or every customer shares one rate limit |
 | `SB_DB_PATH` | `support_bot.db` | SQLite file |
 
 ## Project layout

@@ -172,3 +172,41 @@ def test_insights_need_the_token_and_count_the_chats(client: TestClient) -> None
     assert stats["tool_calls"] == {"lookup_order": 1, "handoff_to_human": 1}
     assert stats["handoff_reasons"] == {"customer_asked": 1}
     assert stats["languages"] == {"en": 1} and stats["chats_with_verified_order"] == 1
+
+
+def test_rate_limit_is_per_customer_behind_a_trusted_proxy(
+    store: Store, orders: OrderBook, policies: PolicySearch
+) -> None:
+    """What `sbot serve` sets up: uvicorn's proxy middleware trusting the proxy's address."""
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    settings = Settings(backend="demo", rate_limit_per_minute=1)
+    engine = Engine(settings, store, orders, policies, DemoBackend())
+    app = ProxyHeadersMiddleware(create_app(settings, engine), trusted_hosts="testclient")
+    c = TestClient(app)  # type: ignore[arg-type]
+
+    def start(customer: str) -> int:
+        return c.post("/api/conversations", headers={"X-Forwarded-For": customer}).status_code
+
+    assert start("203.0.113.7") == 200
+    assert start("198.51.100.4") == 200  # another customer, own bucket
+    assert start("203.0.113.7") == 429  # the first customer is over the limit
+
+
+def test_serve_passes_trusted_proxies_to_uvicorn(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import uvicorn
+
+    from support_bot import cli
+
+    seen: dict[str, object] = {}
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kw: seen.update(kw))
+    monkeypatch.setenv("SB_BACKEND", "demo")  # serve() sets it; this restores it afterwards
+    monkeypatch.setenv("SB_DB_PATH", str(tmp_path / "bot.db"))
+    monkeypatch.setenv("SB_FORWARDED_ALLOW_IPS", "10.0.0.0/8")
+    cli.serve(host="0.0.0.0", port=8000, backend="demo")
+    assert seen["proxy_headers"] is True
+    assert seen["forwarded_allow_ips"] == "10.0.0.0/8"
+
+    monkeypatch.setenv("SB_FORWARDED_ALLOW_IPS", "")
+    cli.serve(host="0.0.0.0", port=8000, backend="demo")
+    assert seen["forwarded_allow_ips"] is None  # uvicorn's own default (127.0.0.1)

@@ -9,6 +9,16 @@ description = "A customer support chatbot for an online shop that speaks English
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
+classifiers = [
+    "Framework :: FastAPI",
+    "Natural Language :: English",
+    "Natural Language :: Urdu",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
 dependencies = [
     "anthropic>=2.20",
     "fastapi>=0.115",
